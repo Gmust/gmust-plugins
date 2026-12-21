@@ -1,12 +1,12 @@
-goal: feat/best-practices-2026-12 — apply Anthropic's Dec 2026 "Rethinking Claude Code best practices" to all three plugins
+goal: docs/gmust-plugins — repo becomes the gmust-plugins catalog (rename to Gmust/gmust-plugins), each plugin labelled on its own
 done:
-  - setup-agentic-workflow 2.5.0 — lean-instruction rules + removal proposals, map of only what code can't show; new guardrails skill (deny rules last, check protection, personal settings report-only); quality-gate CI without conditions, cloud check hook, verify skill; CODEOWNERS/branch-rule list; new recurring-bugs skill; 11 scenarios
-  - task-loop 1.1.0 — acceptance tests before code, frozen by git hash-object (acceptance.md), checked by reviewer and Phase 7; risky paths from AGENTS.md/CODEOWNERS/REVIEW.md force a deep recommendation, rechecked after implement; Phase 5 runs the verify skill first; 6 scenarios
-  - dual-review 2.3.1 — at most five nits per reviewer block and in the report; 1 scenario
-  - check-on-stop.sh template run under dash and bash in a temp git repo: local 0, pass 0, fail 2 (x3), 4th fail 0 + systemMessage
+  - "#8 merged (f1be077): setup-agentic-workflow 2.5.0, task-loop 1.1.0, dual-review 2.3.1 (Dec 2026 best practices)"
+  - root README is now the marketplace catalog (plugin table with live version badges, install, how they fit, releases and issues, layout, development); setup's README moved to plugins/setup-agentic-workflow/README.md with relative links fixed
+  - every Gmust/setup-agentic-workflow-plugin URL now Gmust/gmust-plugins (READMEs, plugin.json repository/homepage); marketplace name unchanged
+  - one issue form per plugin under .github/ISSUE_TEMPLATE/, each labelling plugin:<name>; AGENTS.md has the per-plugin version/tag/release rule
 wip: null
 blocked: null
-next: user reviews and pushes feat/best-practices-2026-12, opens a PR; after merge run the new scenarios by hand (guardrails, check hook, verify skill, acceptance first, risky floor, nit cap) and record results here
+next: user renames the GitHub repo to gmust-plugins, creates the three plugin labels, tags and releases setup-agentic-workflow-v2.5.0, dual-review-v2.3.1, task-loop-v1.1.0 on main, then merges this branch; after that run the #8 scenarios by hand (guardrails, check hook, verify skill, acceptance first, risky floor, nit cap)
 decisions:
   - deny rules only for what can't be taken back; written last in one edit; Claude Code only
   - setup never writes personal settings or the sandbox; it lists them with a version caveat
@@ -18,10 +18,10 @@ decisions:
   - REVIEW.md only when the team uses AI review; facts from the repo, never a stack checklist
   - roadmap holds only milestones the user names; spec frameworks are linked, never restated
   - a CLI flag seen on only some versions is documented with its version
-refs: [plugins/setup-agentic-workflow/shared/templates.md, plugins/setup-agentic-workflow/shared/evaluation.md, plugins/task-loop/evaluation.md, README.md#feedback-wanted]
+refs: [plugins/setup-agentic-workflow/shared/templates.md, plugins/setup-agentic-workflow/shared/evaluation.md, plugins/task-loop/evaluation.md, plugins/setup-agentic-workflow/README.md#feedback-wanted]
 checks:
   gate: python3 -B -m unittest discover -s plugins/setup-agentic-workflow/shared/tests -v && sh plugins/setup-agentic-workflow/hooks/test.sh && sh plugins/task-loop/tests/guard-git.test.sh
-  last: pass (28 tests, hooks OK, task-loop guard 169/169; validator 18 docs, 50 links, 0 errors) 2026-12-18
+  last: pass (28 tests, hooks OK, task-loop guard 169/169) 2026-12-21
 platforms: [linux workspace (gate, hook template); CI ubuntu/macos/windows on push]
 limitations:
   - no new skill or scenario run end to end in Claude Code or Codex yet; claude plugin validate not re-run for this branch

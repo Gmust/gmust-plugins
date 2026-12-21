@@ -1,0 +1,48 @@
+name: setup-agentic-workflow
+description: A bug or idea for setup-agentic-workflow (repository setup, handoff hooks, guardrails, recurring-bugs)
+title: "[setup-agentic-workflow] "
+labels: ["plugin: setup-agentic-workflow"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Bug
+        - Idea or change
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      description: From `claude plugin list` (or `codex plugin list`).
+      placeholder: "1.2.3"
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agent
+      options:
+        - Claude Code
+        - Codex
+    validations:
+      required: true
+  - type: input
+    id: agent-version
+    attributes:
+      label: Agent version and OS
+      placeholder: "claude 2.1.x on macOS 15"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: The setup report, the files it wrote or proposed, and docs/HANDOFF.yaml. Remove secrets.
+      render: text

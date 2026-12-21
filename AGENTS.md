@@ -2,7 +2,8 @@
 
 ## Mission and scope
 
-This repository publishes three plugins. `setup-agentic-workflow`: six skills
+This repository, `Gmust/gmust-plugins`, is the `gmust-plugins` marketplace and
+publishes three plugins. `setup-agentic-workflow`: six skills
 (`setup-agentic-workflow` orchestrator, `agent-entrypoints`, `quality-gate`,
 `handoff`, `guardrails`, and the user-run `recurring-bugs`), shared templates
 and helpers, and hooks that keep a living
@@ -35,7 +36,8 @@ The plugin exists in four places, and only one of them is editable here:
 its `install.sh` / `install.ps1` from a zip of its folder; Codex has no equivalent.
 
 Editing an installed copy changes nothing here and is silently lost on the next
-install. Always edit the source, then rebuild the ZIP as `README.md` describes.
+install. Always edit the source, then rebuild the account ZIP from it:
+`cd plugins && zip -r setup-agentic-workflow.zip setup-agentic-workflow -x '*.DS_Store'`.
 Never write to a path outside this repository as part of a change here.
 
 ## Source of truth, in order
@@ -49,7 +51,12 @@ Never write to a path outside this repository as part of a change here.
 3. [`hooks/test.sh`](plugins/setup-agentic-workflow/hooks/test.sh) and
    [`shared/tests/test_helpers.py`](plugins/setup-agentic-workflow/shared/tests/test_helpers.py)
    — mechanical contract of the hooks and the two helpers.
-4. [`README.md`](README.md) — installation and distribution.
+4. [`README.md`](README.md) — the marketplace catalog: what each plugin is,
+   how to install and update. Each plugin's own README holds its details
+   ([setup](plugins/setup-agentic-workflow/README.md),
+   [dual-review](plugins/dual-review/README.md),
+   [task-loop](plugins/task-loop/README.md)); keep the root to what spans
+   plugins, so it doesn't drift from them.
 
 ## Code and document map
 
@@ -67,6 +74,7 @@ Never write to a path outside this repository as part of a change here.
 | Validator helper | `.../shared/scripts/validate_setup.py` | Read-only entry-point and link checks | `shared/tests/test_helpers.py` |
 | Manifests | `.claude-plugin/marketplace.json`, `plugins/*/.claude-plugin/plugin.json` | Marketplace and plugin identity | none automated |
 | CI | `.github/workflows/tests.yml` | The gate on three platforms | itself |
+| Issue forms | `.github/ISSUE_TEMPLATE/*.yml` | One form per plugin; each labels its issues `plugin: <name>` (the labels exist on GitHub) | none automated |
 
 Three plugins are declared in `marketplace.json`. `dual-review` and `task-loop`
 each have their own `AGENTS.md` with what differs; this file covers the repository and the setup
@@ -91,6 +99,11 @@ plugin, so a per-plugin file for setup would only restate it.
   Guidance taken from Anthropic's December 2026 best-practices post names the
   command or setting, and the report tells the user to check it against their
   Claude Code version.
+- A change to a plugin's skills, agents, hooks or scripts bumps the `version`
+  in its `plugin.json` in the same pull request, because Claude Code updates an installed plugin only when that
+  number changes. After the merge, tag the merge commit `<plugin>-v<version>`
+  and publish a release with that plugin's notes only. A plugin gets a new
+  issue form and label when it is added to `marketplace.json`.
 - Behavior claimed in any `SKILL.md` needs a scenario in `shared/evaluation.md`.
   A passing unit test is not evidence that the skill behaves correctly.
 

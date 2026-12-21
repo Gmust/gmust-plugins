@@ -64,7 +64,7 @@ The recommendation is `deep` for anything on that list or on the repository's ow
 task-loop is a plugin in the `gmust-plugins` marketplace, and it depends on the dual-review plugin from the same marketplace (installed with it):
 
 ```
-/plugin marketplace add Gmust/setup-agentic-workflow-plugin
+/plugin marketplace add Gmust/gmust-plugins
 /plugin install task-loop@gmust-plugins
 ```
 
