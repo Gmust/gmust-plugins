@@ -93,7 +93,12 @@ plugin, so a per-plugin file for setup would only restate it.
 - Both helpers use the standard library only. Do not add a dependency.
 - Hooks are POSIX `sh` + `jq` + `git`, no-op without the handoff file, and
   never author handoff content — the agent writes it, hooks only inject,
-  remind and gate.
+  remind and gate. Every `.sh` stays LF (root `.gitattributes`): installed
+  copies are git clones, and with CRLF a hook fails with exit 2, which blocks.
+- `network.hosts` in each `plugin.json` lists the hosts its skills and hooks
+  reach (`gh` → `api.github.com`; `gh pr checkout` → `github.com`). It neither
+  allows nor blocks anything; `claude plugin validate` lists it (Claude Code
+  2.1.328 or later). Update it when a skill starts reaching a new host.
 - Setup never writes personal settings (`~/.claude/settings.json`,
   `.claude/settings.local.json`) or the sandbox; it lists them in the report.
   Guidance taken from Anthropic's December 2026 best-practices post names the

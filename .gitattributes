@@ -1,0 +1,5 @@
+# Shell scripts stay LF on every OS, also in the copies Claude Code and Codex
+# clone from this marketplace: with CRLF, sh fails with exit 2, and a hook that
+# exits 2 blocks the tool call or the end of the turn.
+*.sh text eol=lf
+*.ps1 text eol=crlf
