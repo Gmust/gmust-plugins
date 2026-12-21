@@ -60,3 +60,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sh tests/skill-arguments.test.sh
+  skill-injections:
+    name: skill injections exit 0 / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -B tests/skill-injections.test.py

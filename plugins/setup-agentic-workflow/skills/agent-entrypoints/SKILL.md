@@ -1,7 +1,7 @@
 ---
 name: agent-entrypoints
 description: "Add, standardize or trim agent instruction files: root AGENTS.md and CLAUDE.md with @AGENTS.md import, per-project AGENTS.md in monorepos (plus a CLAUDE.md importing it for Claude), the working agreement, boundaries (do-not-touch paths, human-review paths, shared contracts), a map of only what the code doesn't show (requirements, ADRs, an existing spec framework such as OpenSpec, the design source of truth, services reached indirectly), an optional ROADMAP.md holding only the milestones the user names, and review entry points (REVIEW.md, PR template, CODEOWNERS) when the team uses AI review. Every rule carries its reason; folder tours, capitalized MUSTs and rules a tool enforces are proposed for removal. Use when a repo needs AGENTS.md, CLAUDE.md or REVIEW.md created, merged, de-duplicated or trimmed, or when the map is missing or stale. Does not touch checks, CI, settings or the handoff."
-allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/shared/scripts/*), Bash(git status *), Bash(git log *), Bash(git diff *)
+allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/shared/scripts/*), Bash(git status *), Bash(git log *), Bash(git diff *), Bash(jq *)
 ---
 
 # Agent entry points
@@ -9,10 +9,10 @@ allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/shared/scripts/*), Bash(git st
 ## Current state (generated now)
 
 Files: !`ls AGENTS.md CLAUDE.md .claude/CLAUDE.md REVIEW.md .github/pull_request_template.md .github/CODEOWNERS CODEOWNERS 2>/dev/null || echo none`
-Root AGENTS.md head: !`head -40 AGENTS.md 2>/dev/null`
-Root CLAUDE.md head: !`head -20 CLAUDE.md .claude/CLAUDE.md 2>/dev/null`
+Root AGENTS.md head: !`head -40 AGENTS.md 2>/dev/null || true`
+Root CLAUDE.md head: !`head -20 CLAUDE.md .claude/CLAUDE.md 2>/dev/null || true`
 Roadmap and specs: !`ls -d ROADMAP.md docs/ROADMAP.md openspec 2>/dev/null | grep . || echo none`
-Monorepo markers: !`ls pnpm-workspace.yaml go.work turbo.json nx.json MODULE.bazel settings.gradle 2>/dev/null; jq -c .workspaces package.json 2>/dev/null; grep -l '^\[workspace\]' Cargo.toml 2>/dev/null`
+Monorepo markers: !`ls pnpm-workspace.yaml go.work turbo.json nx.json MODULE.bazel settings.gradle 2>/dev/null; jq -c .workspaces package.json 2>/dev/null; grep -l '^\[workspace\]' Cargo.toml 2>/dev/null || true`
 
 Owns `AGENTS.md`, `CLAUDE.md`, per-project instructions, the working agreement
 and the map. Skeletons, and the rules every instruction line must meet, are in

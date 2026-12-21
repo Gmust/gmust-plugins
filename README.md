@@ -88,13 +88,17 @@ python3 -B -m unittest discover -s plugins/setup-agentic-workflow/shared/tests -
 sh plugins/setup-agentic-workflow/hooks/test.sh
 sh plugins/task-loop/tests/guard-git.test.sh
 sh tests/skill-arguments.test.sh
+python3 -B tests/skill-injections.test.py
 ```
 
 CI runs the Python suite on Ubuntu, macOS and Windows against Python 3.10 and
-3.13, the hooks self-check and task-loop's commit-guard tests on Ubuntu and
-macOS, and a check that no `SKILL.md` contains `$0`, `$1`, … (Claude Code
-replaces them with the skill's arguments). These cover mechanics only. Each plugin's behaviour is judged by the
-scenarios in its `evaluation.md`, run by hand in disposable repositories.
+3.13; the hooks self-check, task-loop's commit-guard tests and the skill
+injection check on Ubuntu and macOS; and the `$N` check on Ubuntu. The two
+skill checks fail when a `SKILL.md` contains `$0`, `$1`, … (Claude Code
+replaces them with the skill's arguments) or an injected `` !`command` `` that
+doesn't exit 0 (it aborts the skill). These cover mechanics only. Each
+plugin's behaviour is judged by the scenarios in its `evaluation.md`, run by
+hand in disposable repositories.
 Working rules for changes here, for people and agents: [AGENTS.md](AGENTS.md).
 
 ## Credits

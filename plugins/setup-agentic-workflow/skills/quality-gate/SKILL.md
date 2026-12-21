@@ -9,7 +9,7 @@ allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/shared/scripts/*), Bash(git st
 ## Current state (generated now)
 
 Manifests: !`ls package.json pnpm-lock.yaml yarn.lock Cargo.toml go.mod pyproject.toml Makefile justfile Taskfile.yml build.gradle pom.xml 2>/dev/null || echo none`
-npm scripts: !`jq -c .scripts package.json 2>/dev/null`
+npm scripts: !`jq -c .scripts package.json 2>/dev/null || true`
 Make/just targets: !`grep -hE '^[a-zA-Z_-]+:' Makefile justfile 2>/dev/null | head -20`
 CI: !`ls .github/workflows .gitlab-ci.yml .circleci 2>/dev/null || echo none`
 CI conditions: !`grep -nE '^[[:space:]]*(if:|paths:|paths-ignore:)' .github/workflows/*.yml .github/workflows/*.yaml 2>/dev/null | head -20`

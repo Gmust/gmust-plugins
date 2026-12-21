@@ -215,6 +215,10 @@ Set up checks and a handoff for agentic work.
 It inspects the repository first, states the gaps and the files it proposes, and
 asks only the questions it cannot answer from what it found.
 
+On 2.5.1 and earlier, invoking `agent-entrypoints`, `quality-gate` or
+`guardrails` directly could stop with `Shell command failed for pattern …` in a
+repository without some of the files they look for. Update to 2.5.2.
+
 ## What it refuses to do
 
 This is the part that distinguishes it from "generate me an AGENTS.md":

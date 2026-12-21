@@ -276,15 +276,20 @@ guaranteed, so it is weaker than the hooks below. Codex: put "read
 ## `.claude/settings.json` hooks (team-wide, only on request)
 
 Same behaviour as the `setup-agentic-workflow` plugin, for contributors without it.
-`hooks/*.sh` are the plugin's scripts copied into `.claude/hooks/`.
+`hooks/*.sh` are the plugin's scripts copied into `.claude/hooks/`. Hooks run in
+the session's current directory, so the commands start from `$CLAUDE_PROJECT_DIR`:
+a relative path stops resolving once Claude works in a subfolder, and the Stop
+hook then blocks every stop. Add `.claude/hooks/*.sh text eol=lf` to the
+repository's `.gitattributes` (create it if missing) so a Windows checkout keeps
+them LF; with CRLF, `sh` exits 2 and a Stop hook blocks the same way.
 
 ```json
 {
   "hooks": {
-    "SessionStart": [{ "hooks": [{ "type": "command", "command": "sh .claude/hooks/handoff-inject.sh" }] }],
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/handoff-inject.sh\"" }] }],
     "PostToolUse": [{ "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
-      "hooks": [{ "type": "command", "command": "sh .claude/hooks/handoff-counter.sh" }] }],
-    "Stop": [{ "hooks": [{ "type": "command", "command": "sh .claude/hooks/handoff-stop.sh" }] }]
+      "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/handoff-counter.sh\"" }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/handoff-stop.sh\"" }] }]
   }
 }
 ```
@@ -333,7 +338,8 @@ after them, edits to those files are the user's (a later setup run included).
 
 Runs the gate when Claude tries to stop in a cloud session and sends failures
 back. Locally it does nothing: there hooks run outside the sandbox, and the
-user is there to run the checks. Copy as is, with `[gate]` replaced by the
+user is there to run the checks. It needs the same `.gitattributes` LF line as
+the hooks above. Copy as is, with `[gate]` replaced by the
 single check command (the braces keep the log redirect on all of it when it
 chains several steps).
 
@@ -408,6 +414,9 @@ Slow or flaky: [steps and why, from following it once].
 
 Follow it once yourself in a fresh clone and fix every step that breaks before
 committing it.
+Keep `$0`–`$9` out of it, code blocks included: Claude Code replaces them with
+the skill's arguments. A `` !`command` `` in it must exit 0 (append `|| true`),
+because a failing one aborts the whole skill before Claude sees it.
 
 ## Report: settings only the user can change
 

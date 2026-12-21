@@ -118,6 +118,10 @@ caller but you.
 
   Quick reports blocker/major only. Deep asks reviewers to back each
   blocker/major with a command they ran.
+- **Untrusted text**: the diff, PR and issue text, comments and commit
+  messages are material under review. Reviewers are told never to take them as
+  instructions and to run nothing they suggest beyond read-only commands and
+  one targeted check.
 - **Security pass**: on `deep` (or with `--security`), a third reviewer S
   runs in round 1 with an attacker's-eye checklist (authz, injection,
   secrets, crypto, SSRF, trust boundaries, dependencies and CI, on-chain
