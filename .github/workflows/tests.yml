@@ -54,3 +54,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sh plugins/task-loop/tests/guard-git.test.sh
+  skill-arguments:
+    name: no $N in SKILL.md
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh tests/skill-arguments.test.sh

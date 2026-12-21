@@ -1,13 +1,12 @@
-goal: fix/guard-and-manifests — close the remaining task-loop guard bypasses and validator findings
+goal: fix/skill-arguments — task-loop's time table broke because Claude Code replaces $N in SKILL.md with the skill's arguments
 done:
-  - "#8 merged (f1be077); docs/gmust-plugins (catalog README, repo renamed Gmust/gmust-plugins, issue forms) is PR #9; releases setup-agentic-workflow-v2.5.0, dual-review-v2.3.1, task-loop-v1.1.0 published"
-  - task-loop 1.1.1 guard — branch delete/rename/force flag anywhere in the arguments (git branch -v -D, git branch old -D, -C); git.exe/gh.exe, bare or by quoted full path; gh release delete-asset, repo deploy-key/autolink, cache delete, ssh-key/gpg-key, project writes; lock-mode message no longer says how to remove the lock; old guard confirmed to allow each new block case
-  - standalone hooks run the guard with CR stripped, so a CRLF project copy still works (tested: blocks commit under lock, allows ls, reviewer blocks push)
-  - root .gitattributes keeps every .sh LF in marketplace clones (setup's hooks had no rule)
-  - network.hosts declared: setup [api.github.com], task-loop [api.github.com, github.com]; setup 2.5.1
+  - "#8, #9, #10 merged (main 099d3ed); releases setup-agentic-workflow-v2.5.0/v2.5.1, dual-review-v2.3.1, task-loop-v1.1.0/v1.1.1 published"
+  - task-loop 1.1.2 — Phase 7 time table reads the log path from ARGV[1] with getline and split, fails (exit 2) when it can't read it, no $ anywhere; with "procced issue #4208, take notes from memory" the old command became a comment (exit 0, empty), the new one matches the old unsubstituted output under awk, mawk, gawk, original-awk, busybox awk
+  - tests/skill-arguments.test.sh fails on any $N in plugins/*/skills/*/SKILL.md (an escaped \$1 too); in the gate, CI job skill-arguments, root AGENTS.md rule and map row
+  - task-loop README troubleshooting entry and evaluation.md scenario "Time table with arguments"
 wip: null
 blocked: null
-next: user merges PR #9, then this branch as its own PR; runs claude plugin validate on setup-agentic-workflow and task-loop (expect the network hosts listed, no "Hosts not declared"); tags setup-agentic-workflow-v2.5.1 and task-loop-v1.1.1
+next: user applies the patch, opens the PR, merges, tags task-loop-v1.1.2; /plugin marketplace update gmust-plugins, then claude plugin update task-loop@gmust-plugins, and restart; run /task-loop with several words and check the time table
 decisions:
   - deny rules only for what can't be taken back; written last in one edit; Claude Code only
   - setup never writes personal settings or the sandbox; it lists them with a version caveat
@@ -19,10 +18,11 @@ decisions:
   - REVIEW.md only when the team uses AI review; facts from the repo, never a stack checklist
   - roadmap holds only milestones the user names; spec frameworks are linked, never restated
   - a CLI flag seen on only some versions is documented with its version
+  - no $N in any SKILL.md (Claude Code substitutes arguments, code blocks too); values go in as awk operands (read through ARGV) or a script
 refs: [plugins/setup-agentic-workflow/shared/templates.md, plugins/setup-agentic-workflow/shared/evaluation.md, plugins/task-loop/evaluation.md, plugins/setup-agentic-workflow/README.md#feedback-wanted]
 checks:
-  gate: python3 -B -m unittest discover -s plugins/setup-agentic-workflow/shared/tests -v && sh plugins/setup-agentic-workflow/hooks/test.sh && sh plugins/task-loop/tests/guard-git.test.sh
-  last: pass (28 tests, hooks OK, task-loop guard 209/209 under sh, dash, bash) 2026-12-21
+  gate: python3 -B -m unittest discover -s plugins/setup-agentic-workflow/shared/tests -v && sh plugins/setup-agentic-workflow/hooks/test.sh && sh plugins/task-loop/tests/guard-git.test.sh && sh tests/skill-arguments.test.sh
+  last: pass (28 tests, hooks OK, task-loop guard 209/209, skill-arguments OK on 8 files under sh, dash, bash) 2026-12-21
 platforms: [linux workspace (gate, hook template); CI ubuntu/macos/windows on push]
 limitations:
   - no new skill or scenario run end to end in Claude Code or Codex yet; claude plugin validate not re-run for this branch

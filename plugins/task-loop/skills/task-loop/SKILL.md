@@ -165,7 +165,7 @@ If the final round changed files that the manual check covered, ask the user to 
    - checks and manual checks;
    - time per phase and round, from `timings.log`:
      ```sh
-     awk '$2=="start"{s[$1]=$3; if(!($1 in seen)){seen[$1]=1; o[++n]=$1}} $2=="end"{e[$1]=$3} END{for(i=1;i<=n;i++){l=o[i]; if(l in e){d=e[l]-s[l]; t+=d; printf "%-10s %3dm %02ds\n", l, d/60, d%60}} printf "%-10s %3dm %02ds\n", "total", t/60, t%60}' .task-loop/<id>/timings.log
+     awk 'BEGIN{f=ARGV[1]; while((r=(getline line < f))>0){split(line,a," "); k=a[1]; if(a[2]=="start"){s[k]=a[3]; if(!(k in seen)){seen[k]=1; o[++n]=k}} if(a[2]=="end")e[k]=a[3]} if(r<0){print "cannot read " f; exit 2} for(i=1;i<=n;i++){k=o[i]; if(k in e){d=e[k]-s[k]; t+=d; printf "%-10s %3dm %02ds\n", k, d/60, d%60}} printf "%-10s %3dm %02ds\n", "total", t/60, t%60}' .task-loop/<id>/timings.log
      ```
    - open items: user decisions, non-blocking findings, pre-existing issues;
    - changed files.
