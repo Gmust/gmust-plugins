@@ -9,11 +9,11 @@ allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/shared/scripts/*), Bash(git st
 ## Current state (generated now)
 
 Settings files: !`ls .claude/settings.json .claude/settings.local.json 2>/dev/null || echo none`
-Repository settings: !`jq -c '{deny: .permissions.deny, ask: .permissions.ask, allow: .permissions.allow, sandbox: .sandbox, hooks: ((.hooks // {}) | keys)}' .claude/settings.json 2>/dev/null`
-Personal project settings (keys only): !`jq -c 'keys' .claude/settings.local.json 2>/dev/null`
+Repository settings: !`jq -c '{deny: .permissions.deny, ask: .permissions.ask, allow: .permissions.allow, sandbox: .sandbox, hooks: ((.hooks // {}) | keys)}' .claude/settings.json 2>/dev/null || true`
+Personal project settings (keys only): !`jq -c 'keys' .claude/settings.local.json 2>/dev/null || true`
 Ignored files (names only): !`git ls-files --others --ignored --exclude-standard --directory 2>/dev/null | head -40`
 Checks to protect: !`ls -d scripts/check.sh tests/acceptance .claude/hooks .claude/skills/verify 2>/dev/null || echo none`
-Release-like scripts: !`jq -c '.scripts // {} | with_entries(select(.key | test("publish|release|deploy|destroy|drop|reset|delete|prune")))' package.json 2>/dev/null; grep -nE '^(publish|release|deploy|destroy|drop|reset|delete)[A-Za-z0-9_-]*:' Makefile justfile 2>/dev/null`
+Release-like scripts: !`jq -c '.scripts // {} | with_entries(select(.key | test("publish|release|deploy|destroy|drop|reset|delete|prune")))' package.json 2>/dev/null; grep -nE '^(publish|release|deploy|destroy|drop|reset|delete)[A-Za-z0-9_-]*:' Makefile justfile 2>/dev/null || true`
 
 Owns the `permissions` of the repository's `.claude/settings.json`. Skeleton
 and limits: [templates](../../shared/templates.md). Claude Code only: when
