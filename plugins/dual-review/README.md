@@ -37,7 +37,7 @@ install.ps1                    installer for Windows PowerShell
 As a Claude Code plugin:
 
 ```
-/plugin marketplace add Gmust/setup-agentic-workflow-plugin
+/plugin marketplace add Gmust/gmust-plugins
 /plugin install dual-review@gmust-plugins
 ```
 

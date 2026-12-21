@@ -1,0 +1,47 @@
+name: task-loop
+description: A bug or idea for task-loop (/task-loop task to ready-to-commit code)
+title: "[task-loop] "
+labels: ["plugin: task-loop"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Bug
+        - Idea or change
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      description: From `claude plugin list` (or `codex plugin list`).
+      placeholder: "1.2.3"
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agent
+      options:
+        - Claude Code
+    validations:
+      required: true
+  - type: input
+    id: agent-version
+    attributes:
+      label: Agent version and OS
+      placeholder: "claude 2.1.x on macOS 15"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: The command you ran, the phase it was in, and the relevant files from .task-loop/<id>/ (state.md, the review report, summary.md). Remove secrets.
+      render: text

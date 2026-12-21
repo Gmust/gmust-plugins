@@ -1,0 +1,47 @@
+name: dual-review
+description: A bug or idea for dual-review (/dual-review consensus code review)
+title: "[dual-review] "
+labels: ["plugin: dual-review"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Bug
+        - Idea or change
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      description: From `claude plugin list` (or `codex plugin list`).
+      placeholder: "1.2.3"
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agent
+      options:
+        - Claude Code
+    validations:
+      required: true
+  - type: input
+    id: agent-version
+    attributes:
+      label: Agent version and OS
+      placeholder: "claude 2.1.x on macOS 15"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: The command you ran and the report, or the round where it went wrong. Remove secrets.
+      render: text
