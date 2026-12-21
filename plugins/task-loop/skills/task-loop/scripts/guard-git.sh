@@ -61,17 +61,23 @@ cmd=$(printf '%s' "$cmd" | sed -e "s/\\\\\\\\/$sep/g" -e "s/$sep\\\\r\\\\n/ /g" 
 
 start='(^|[^[:alnum:]_.-])'
 end='([^[:alnum:]_-]|$)'
+# The program name, also as git.exe / gh.exe and right after a closing quote
+# ("C:\Program Files\Git\cmd\git.exe" commit).
+gitbin="git(\\.exe)?[\"']?"
+ghbin="gh(\\.exe)?[\"']?"
 # git [global options] <subcommand>; option values may be quoted
 arg="(\"[^\"]*\"|'[^']*'|[^[:space:]]+)"
 git_opts="([[:space:]]+(-C|-c)[[:space:]]+${arg}|[[:space:]]+-[pP]|[[:space:]]+(--git-dir|--work-tree|--namespace|--config-env|--exec-path)[[:space:]]+${arg}|[[:space:]]+--[a-z-]+(=${arg})?)*"
-git_cmds='(commit|push|pull|merge|rebase|reset|checkout|switch|restore|clean|cherry-pick|revert|am|branch[[:space:]]+(-[a-zA-Z]*[dDmMfF][a-zA-Z]*|--(delete|move|force)))'
-git_re="${start}git${git_opts}[[:space:]]+${git_cmds}${end}"
+# git branch with a delete, rename or force flag anywhere among its arguments
+# (git takes options after the branch name too: git branch old -D).
+git_cmds='(commit|push|pull|merge|rebase|reset|checkout|switch|restore|clean|cherry-pick|revert|am|branch([[:space:]]+[^[:space:];|&]+)*[[:space:]]+(-[a-zA-Z]*[dDmMfFC][a-zA-Z]*|--(delete|move|force)))'
+git_re="${start}${gitbin}${git_opts}[[:space:]]+${git_cmds}${end}"
 # git stash is an allowlist: drop the read-only forms, then any stash left is blocked.
-no_ro_stash=$(printf '%s' "$cmd" | sed -E "s/git${git_opts}[[:space:]]+stash[[:space:]]+(create|list|show)${end}/ ; /g")
-stash_re="${start}git${git_opts}[[:space:]]+stash${end}"
+no_ro_stash=$(printf '%s' "$cmd" | sed -E "s/${gitbin}${git_opts}[[:space:]]+stash[[:space:]]+(create|list|show)${end}/ ; /g")
+stash_re="${start}${gitbin}${git_opts}[[:space:]]+stash${end}"
 
-gh_verbs='(pr[[:space:]]+(merge|close|reopen|review|comment|edit|create|ready|checkout|update-branch|lock|unlock|revert)|issue[[:space:]]+(close|reopen|comment|edit|create|delete|transfer|develop|pin|unpin|lock|unlock)|release[[:space:]]+(create|edit|delete|upload)|repo[[:space:]]+(create|delete|edit|sync|fork|rename|archive|unarchive)|gist[[:space:]]+(create|edit|delete)|workflow[[:space:]]+(run|enable|disable)|run[[:space:]]+(rerun|cancel|delete)|label[[:space:]]+(create|edit|delete|clone)|(secret|variable)[[:space:]]+(set|delete))'
-gh_re="${start}gh[[:space:]]+${gh_verbs}${end}"
+gh_verbs='(pr[[:space:]]+(merge|close|reopen|review|comment|edit|create|ready|checkout|update-branch|lock|unlock|revert)|issue[[:space:]]+(close|reopen|comment|edit|create|delete|transfer|develop|pin|unpin|lock|unlock)|release[[:space:]]+(create|edit|delete|delete-asset|upload)|repo[[:space:]]+(create|delete|edit|sync|fork|rename|archive|unarchive|(deploy-key|autolink)[[:space:]]+(add|create|delete))|cache[[:space:]]+delete|(ssh-key|gpg-key)[[:space:]]+(add|delete)|project[[:space:]]+(create|edit|delete|close|copy|link|unlink|mark-template|field-create|field-delete|item-add|item-archive|item-create|item-delete|item-edit)|gist[[:space:]]+(create|edit|delete)|workflow[[:space:]]+(run|enable|disable)|run[[:space:]]+(rerun|cancel|delete)|label[[:space:]]+(create|edit|delete|clone)|(secret|variable)[[:space:]]+(set|delete))'
+gh_re="${start}${ghbin}[[:space:]]+${gh_verbs}${end}"
 
 # Any "gh api" call is blocked, whatever its arguments. Parsing them (method,
 # fields, mutations, quoting) kept leaving bypasses, and task-loop needs no
@@ -79,7 +85,7 @@ gh_re="${start}gh[[:space:]]+${gh_verbs}${end}"
 # lock, and the review sessions read PRs and issues with gh pr view/diff and
 # gh issue view.
 gh_api_call() {
-  printf '%s' "$cmd" | grep -Eq "${start}gh[[:space:]]+api([[:space:]]|\$)" && echo yes
+  printf '%s' "$cmd" | grep -Eq "${start}${ghbin}[[:space:]]+api([[:space:]]|\$)" && echo yes
 }
 
 blocked=""
@@ -96,6 +102,6 @@ fi
 if [ "$mode" = "--always" ]; then
   echo "task-loop: blocked a $blocked. Review sessions never do this. Leave the change in the working tree and describe what you wanted to do in your round report." >&2
 else
-  echo "task-loop: blocked a $blocked while a task-loop run is active. Only the final step may commit, after the user says yes: first rm -f .task-loop/lock, then commit in a separate command. Stale lock from a crashed run? Run /task-loop abort or delete .task-loop/lock." >&2
+  echo "task-loop: blocked a $blocked while a task-loop run is active. Don't work around it: committing happens only in the task-loop skill's final step, after the user says yes. If no run is active (a crashed run left its lock), tell the user and suggest /task-loop abort." >&2
 fi
 exit 2

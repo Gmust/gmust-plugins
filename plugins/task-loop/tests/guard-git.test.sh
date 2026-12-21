@@ -139,7 +139,26 @@ for c in \
   "git -C x \`${CR}${NL}  commit -m x" \
   "git -C x \\${CR}${NL}  commit -m x" \
   "git status${CR}${NL}git commit -m x" \
-  "git \`${NL}  push origin HEAD"
+  "git \`${NL}  push origin HEAD" \
+  'git branch -v -D old' \
+  'git branch old -D' \
+  'git branch --verbose --delete old' \
+  'git branch -C main backup' \
+  'git branch -a -f main HEAD~1' \
+  'git.exe commit -m x' \
+  'git.exe -C C:\repo push' \
+  '"C:\Program Files\Git\cmd\git.exe" commit -m x' \
+  "'/usr/bin/git' push" \
+  'git.exe stash' \
+  'gh release delete-asset v1.0 app.zip' \
+  'gh release delete v1.0 --yes' \
+  'gh repo deploy-key add key.pub' \
+  'gh repo autolink create JIRA- https://jira/browse/<num>' \
+  'gh cache delete --all' \
+  'gh ssh-key add key.pub' \
+  'gh project item-add 1 --url x' \
+  'gh.exe pr merge 12' \
+  'gh.exe api repos/o/r/issues/1/comments -f body=x'
 do check 2 --always "$c"; done
 
 # --- always mode: allowed ---
@@ -185,7 +204,22 @@ for c in \
   "gh pr view 1 \`${CR}${NL}  --json reviews" \
   "v=\`git rev-parse HEAD\`${NL}echo \$v" \
   'grep -rn "gh api" src/ || true' \
-  'cat legit.commit.log'
+  'cat legit.commit.log' \
+  'git branch -v' \
+  'git branch -a --sort=-committerdate' \
+  'git branch --format=%(refname:short)' \
+  'git branch --contains abc123' \
+  'git branch -c main copy' \
+  'git.exe status' \
+  'git.exe diff --stat' \
+  '"C:\Program Files\Git\cmd\git.exe" log -1' \
+  'gh release view v1.0' \
+  'gh release download v1.0' \
+  'gh release list' \
+  'gh cache list' \
+  'gh project list' \
+  'gh.exe pr view 12' \
+  'echo legit.exe commit'
 do check 0 --always "$c"; done
 
 # --- the description field never causes a block ---
@@ -261,6 +295,35 @@ cp -R "$root/skills/task-loop" "$proj/.claude/skills/task-loop"
 echo t > "$proj/.task-loop/lock"
 json 'git commit -m x' | HOME="$empty_home" CLAUDE_PROJECT_DIR="$proj" sh -c "$skill_cmd" >/dev/null 2>&1
 if [ $? -eq 2 ]; then ok; else bad "installed in project .claude: skill hook should block commit under lock"; fi
+
+# a project copy checked out with CRLF (a repo without our .gitattributes, on
+# Windows) still runs: the hook strips CR before running it
+crlf=$(mktemp -d)
+git -C "$crlf" init -q
+mkdir -p "$crlf/.claude/skills" "$crlf/.task-loop"
+cp -R "$root/skills/task-loop" "$crlf/.claude/skills/task-loop"
+g="$crlf/.claude/skills/task-loop/scripts/guard-git.sh"
+sed "s/\$/$CR/" "$g" > "$g.crlf" && mv "$g.crlf" "$g"
+if grep -q "$CR" "$g"; then ok; else bad "test setup: CRLF copy has no CR"; fi
+echo t > "$crlf/.task-loop/lock"
+json 'git commit -m x' | HOME="$empty_home" CLAUDE_PROJECT_DIR="$crlf" sh -c "$skill_cmd" >/dev/null 2>&1
+if [ $? -eq 2 ]; then ok; else bad "CRLF project copy: skill hook should block commit under lock"; fi
+json 'ls -la' | HOME="$empty_home" CLAUDE_PROJECT_DIR="$crlf" sh -c "$skill_cmd" >/dev/null 2>&1
+if [ $? -eq 0 ]; then ok; else bad "CRLF project copy: skill hook must allow ls"; fi
+json 'git push' | HOME="$empty_home" CLAUDE_PROJECT_DIR="$crlf" sh -c "$agent_cmd" >/dev/null 2>&1
+if [ $? -eq 2 ]; then ok; else bad "CRLF project copy: reviewer hook should block git push"; fi
+rm -rf "$crlf"
+
+# --- the block message doesn't teach how to remove the lock ---
+msg=$(json 'git commit -m x' | CLAUDE_PROJECT_DIR="$proj" sh "$guard" 2>&1 >/dev/null)
+case "$msg" in
+  *"task-loop: blocked"*) ok ;;
+  *) bad "lock-mode message missing: $msg" ;;
+esac
+case "$msg" in
+  *"rm "*|*"rm -f"*|*"delete .task-loop"*|*"remove .task-loop"*) bad "lock-mode message tells how to remove the lock: $msg" ;;
+  *) ok ;;
+esac
 
 # --- line endings: the guard must be LF-only ---
 if grep -q "$(printf '\r')" "$guard"; then bad "guard-git.sh has CRLF line endings"; else ok; fi

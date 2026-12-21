@@ -9,7 +9,7 @@ hooks:
     - matcher: "Bash|PowerShell"
       hooks:
         - type: command
-          command: 'for f in "$CLAUDE_PROJECT_DIR/.claude/skills/task-loop/scripts/guard-git.sh" "$HOME/.claude/skills/task-loop/scripts/guard-git.sh"; do [ -f "$f" ] && exec sh "$f"; done; exit 0'
+          command: 'for f in "$CLAUDE_PROJECT_DIR/.claude/skills/task-loop/scripts/guard-git.sh" "$HOME/.claude/skills/task-loop/scripts/guard-git.sh"; do [ -f "$f" ] && exec sh -c "$(tr -d "\r" < "$f")" task-loop-guard; done; exit 0'
 ---
 
 # task-loop

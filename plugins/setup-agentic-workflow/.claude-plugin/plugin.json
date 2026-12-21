@@ -1,7 +1,7 @@
 {
   "name": "setup-agentic-workflow",
   "displayName": "Setup Agentic Workflow",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "description": "Set up a repository so coding agents work safely in it — lean AGENTS.md/CLAUDE.md entry points holding only what the code doesn't show, boundaries and human-review paths, REVIEW.md, PR template and CODEOWNERS when the team uses AI review, an optional ROADMAP.md from your milestones, one shared check command run by CI on every PR, an optional cloud check hook and verify skill, deny rules in .claude/settings.json for what can't be undone, living docs/HANDOFF.yaml — as six skills (orchestrator, agent-entrypoints, quality-gate, handoff, guardrails, recurring-bugs) plus hooks that re-inject the handoff after compaction and keep it fresh. For Claude Code and Codex, single repos and monorepos. Not for implementing product features. Code review lives in the separate dual-review plugin.",
   "author": {
     "name": "Gmust",
@@ -20,6 +20,7 @@
     "hooks",
     "permissions"
   ],
+  "network": { "hosts": ["api.github.com"] },
   "repository": "https://github.com/Gmust/gmust-plugins",
   "homepage": "https://github.com/Gmust/gmust-plugins/tree/main/plugins/setup-agentic-workflow#readme"
 }

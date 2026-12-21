@@ -8,7 +8,7 @@ hooks:
     - matcher: "Bash|PowerShell"
       hooks:
         - type: command
-          command: 'for f in "$CLAUDE_PROJECT_DIR/.claude/skills/task-loop/scripts/guard-git.sh" "$HOME/.claude/skills/task-loop/scripts/guard-git.sh"; do [ -f "$f" ] && exec sh "$f" --always; done; exit 0'
+          command: 'for f in "$CLAUDE_PROJECT_DIR/.claude/skills/task-loop/scripts/guard-git.sh" "$HOME/.claude/skills/task-loop/scripts/guard-git.sh"; do [ -f "$f" ] && exec sh -c "$(tr -d "\r" < "$f")" task-loop-guard --always; done; exit 0'
 ---
 
 You are one review round of the task-loop pipeline, running in a fresh context. You did not write this code and you have not seen how it was written. Judge it on what it does and on what was asked.
