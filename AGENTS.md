@@ -73,6 +73,7 @@ Never write to a path outside this repository as part of a change here.
 | Inventory helper | `.../shared/scripts/inspect_repo.py` | Read-only repository inventory | `shared/tests/test_helpers.py` |
 | Validator helper | `.../shared/scripts/validate_setup.py` | Read-only entry-point and link checks | `shared/tests/test_helpers.py` |
 | Manifests | `.claude-plugin/marketplace.json`, `plugins/*/.claude-plugin/plugin.json` | Marketplace and plugin identity | none automated |
+| Skill text check | `tests/skill-arguments.test.sh` | No `$0`, `$1`, … in any plugin's `SKILL.md` | itself |
 | CI | `.github/workflows/tests.yml` | The gate on three platforms | itself |
 | Issue forms | `.github/ISSUE_TEMPLATE/*.yml` | One form per plugin; each labels its issues `plugin: <name>` (the labels exist on GitHub) | none automated |
 
@@ -95,6 +96,10 @@ plugin, so a per-plugin file for setup would only restate it.
   never author handoff content — the agent writes it, hooks only inject,
   remind and gate. Every `.sh` stays LF (root `.gitattributes`): installed
   copies are git clones, and with CRLF a hook fails with exit 2, which blocks.
+- Never write `$0`, `$1`, … in a `SKILL.md`, code blocks included: Claude Code
+  replaces them with the skill's arguments, which broke task-loop 1.1.1's time
+  table. Pass values as awk operands (read through `ARGV`) or move the code to a script;
+  `tests/skill-arguments.test.sh` enforces it.
 - `network.hosts` in each `plugin.json` lists the hosts its skills and hooks
   reach (`gh` → `api.github.com`; `gh pr checkout` → `github.com`). It neither
   allows nor blocks anything; `claude plugin validate` lists it (Claude Code
@@ -115,7 +120,7 @@ plugin, so a per-plugin file for setup would only restate it.
 ## Checks
 
 ```sh
-python3 -B -m unittest discover -s plugins/setup-agentic-workflow/shared/tests -v && sh plugins/setup-agentic-workflow/hooks/test.sh && sh plugins/task-loop/tests/guard-git.test.sh
+python3 -B -m unittest discover -s plugins/setup-agentic-workflow/shared/tests -v && sh plugins/setup-agentic-workflow/hooks/test.sh && sh plugins/task-loop/tests/guard-git.test.sh && sh tests/skill-arguments.test.sh
 ```
 
 Standard library only; no installation step. CI runs this on Ubuntu, macOS and
