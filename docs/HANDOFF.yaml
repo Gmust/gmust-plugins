@@ -1,13 +1,15 @@
-goal: "feat/post-practices — the creator-of-Claude-Code thread (Dec 2026) applied: run before review, fewer guaranteed rounds, measure reviews, threat model, prune with a way back"
+goal: "fix/handoff-hooks — handoff hook bugs the first real bench run turned up; bench scores and commit messages made fair"
 done:
-  - "#11, #12 merged (main 51a1564); tags task-loop-v1.1.2/v1.1.3, setup-agentic-workflow-v2.5.2, dual-review-v2.3.2"
+  - "#13 merged (main b048f82); tags setup-agentic-workflow-v2.6.0, dual-review-v2.4.0, task-loop-v1.2.0"
+  - setup 2.6.1 — Stop gate sees staged and committed edits (own commits from the HEAD reflog, so pulled ones do not count); resume keeps the session start; next may be a list or block (hooks/test.sh)
+  - bench, handoff-hooks, one run each, reports read by hand — dual-review 3/3 338s $2.64; short 3/3 202s $1.79; code-review 2/3 101s $0.53
   - task-loop 1.2.0 — run it (verify skill, device check) before round 1 at every depth, RUN passed to reviewers; standard round 2 only for unverified changes (--second-opinion restores /code-review medium); deep round 2 = /code-review high only; scripts/timing.sh table|elapsed|stats; --budget; --push-branch (task-loop/<id> only); tests/timing.test.sh under mawk, gawk, BWK awk, busybox
   - dual-review 2.4.0 — threat model (docs/THREAT_MODEL.md) in the review rules; S starts from it and skips out-of-scope attacks
   - bench/ — 6 cases from this repo's history (5 with 10 known bugs, 1 control); scratch repos without the fixes; run scores reports and logs seconds and cost; variant short (cut reviewer); check in CI with full history
   - setup 2.6.0 — verify skill offered as recommended; docs/THREAT_MODEL.md template from the user's answers; prune-rules skill + docs/agent-rules-on-trial.md; recurring-bugs restores trial rules; report suggests scheduled runs
 wip: null
 blocked: null
-next: user applies the patch as one PR and runs bench (sh bench/bench.sh run <case> [mode] [variant]) on a few cases, default vs short vs dual-review-1 vs code-review, more than once each, to judge both the rounds change and the shorter reviewer; then tags setup-agentic-workflow-v2.6.0, dual-review-v2.4.0, task-loop-v1.2.0
+next: user applies the patch as one PR, tags setup-agentic-workflow-v2.6.1, then runs the other bench cases twice each (default, short, code-review) to judge the rounds change and the shorter reviewer
 decisions:
   - deny rules only for what can't be taken back; written last in one edit; Claude Code only
   - setup never writes personal settings or the sandbox; it lists them with a version caveat
@@ -27,6 +29,6 @@ checks:
 platforms: [linux workspace; CI ubuntu/macos/windows on push]
 limitations:
   - task-loop 1.2.0 dropped a fixed review round without a bench run, which the new AGENTS.md rule asks for; still to do
-  - no bench run against a real claude yet (run path tested with a stand-in that prints JSON); no task-loop 1.2.0 or prune-rules run end to end in Claude Code
+  - bench has one case with one run per variant so far, too few to decide on; runs before 2.6.1 saw the full commit message, so they do not compare with later ones; no task-loop 1.2.0 or prune-rules run end to end in Claude Code
   - Desktop local scheduled tasks (1.1.5368+), claude -p "/skill" and --permission-prompts none (2.1.259+) taken from the Claude Code docs, not observed here
   - allowed-tools Bash("${CLAUDE_SKILL_DIR}/…") substitution as documented; not observed in a Manual-mode session

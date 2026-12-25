@@ -5,7 +5,7 @@
     "url": "https://github.com/Gmust"
   },
   "description": "Plugins for agent-friendly repositories: setup, consensus code review, and a task-to-commit loop.",
-  "version": "2.6.0",
+  "version": "2.6.1",
   "plugins": [
     {
       "name": "setup-agentic-workflow",
