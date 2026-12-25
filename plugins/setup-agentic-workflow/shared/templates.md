@@ -46,6 +46,7 @@ Only what the code doesn't show. No row per folder.
 | [Service reached only indirectly] | [called by URL from src/jobs/sync.ts] | [not in this repo; owned by <team>] |
 | [Area with its own check] | [relative/path] | [run `<command>`; the root gate skips it] |
 | Design | [Figma URL or design/DESIGN.md] | [UI source of truth; consult before UI changes] |
+| Threat model | [docs/THREAT_MODEL.md] | [what is protected and which inputs are untrusted; security review starts here] |
 
 One Design row per UI project when their designs differ.
 
@@ -229,6 +230,61 @@ milestone marked `now`; later ones only when asked.
 [Undecided items blocking a milestone; omit when none.]
 ```
 
+## `docs/THREAT_MODEL.md` (only from what the user states)
+
+What a security reviewer can't learn from the code: what is worth protecting
+here, who can reach which input, and what the project deliberately does not
+defend against. Without it, a reviewer has to assume every input is hostile
+and reports threats nobody will fix; with it, dual-review's security reviewer
+starts from the untrusted inputs and skips what is out of scope. Facts from the
+user and the repository only, never a generic list such as the OWASP Top 10;
+under ~40 lines. A separate file because GitHub shows a `SECURITY.md` in the
+root, `docs/` or `.github/` as the policy for reporting vulnerabilities; when
+an existing document already says this, write only a one-line pointer to it here,
+as a relative link, so reviewers find it.
+
+```markdown
+# Threat model
+
+## What we protect
+[Data and capabilities whose loss or misuse costs most here: user accounts,
+payment data, signing keys, the release pipeline.]
+
+## Who can send what
+| Input | From | Trusted |
+| --- | --- | --- |
+| [HTTP API request bodies] | [anyone on the internet] | no |
+| [admin panel] | [staff, behind SSO] | [authenticated; not for every record] |
+| [CI secrets and workflow files] | [maintainers] | yes |
+
+## Out of scope
+[Attacks this project deliberately doesn't defend against, and why: a
+malicious maintainer, a compromised developer machine, physical access.]
+
+## Accepted risks
+[Known weak spots left as they are, each with a link to the decision; omit
+when none.]
+```
+
+## `docs/agent-rules-on-trial.md` (written by prune-rules)
+
+Instruction lines taken out to see whether the current model still needs them.
+One row per line; `/recurring-bugs` reads it and proposes putting a rule back
+when the problem it prevented shows up again in review. agent-entrypoints doesn't
+re-add a rule listed here, unless prune-rules would never have proposed it.
+
+```markdown
+# Agent rules on trial
+
+Taken out of the agent instructions to see whether the current model still
+needs them. If the problem a rule prevented comes back, put the rule back
+where it was and remove its row.
+
+| Removed | From | Rule | Why it was there |
+| --- | --- | --- | --- |
+| [YYYY-MM-DD] | [AGENTS.md, under Working rules] | [the line, verbatim] | [commit that added it: sha and subject] |
+```
+
 ## `docs/HANDOFF.yaml`
 
 Snapshot, not log. Terse values, references not content, hard cap ~40 lines.
@@ -388,7 +444,7 @@ slow part to CI. Register it next to any existing Stop hook:
 }
 ```
 
-## `.claude/skills/verify/SKILL.md` (a runnable app, only on request)
+## `.claude/skills/verify/SKILL.md` (a runnable app; recommended)
 
 How to check a change by running the project as a user would. It must work
 from a fresh clone, without a screen, with test data only.
@@ -454,5 +510,16 @@ only those that apply. Check each against the installed Claude Code version
   the repository's deny rules or hooks, so CI and review catch what they miss.
 - `/install-github-app`, branch rules (see CODEOWNERS above), and Claude Code's
   Code Review or `/code-review` on every pull request.
-- Every few weeks: `/recurring-bugs`, to turn problems that keep coming back in
-  review into tests, lint rules or `REVIEW.md` lines.
+- A scheduled task for the periodic runs, so nobody has to remember them:
+  `/setup-agentic-workflow:recurring-bugs` every few weeks, to turn problems
+  that keep coming back in review into tests, lint rules or `REVIEW.md` lines,
+  and `/setup-agentic-workflow:prune-rules` monthly or after a model change.
+  Both only propose, so a run with nobody to answer changes nothing.
+  recurring-bugs needs `gh` to reach GitHub, which cloud sessions can't, so
+  schedule it where `gh` works: a local scheduled task in the Claude Desktop
+  app (Code tab, Scheduled, New task; Desktop 1.1.5368 or later), or a cron
+  job running `claude -p "/setup-agentic-workflow:recurring-bugs"
+  --permission-prompts none` (Claude Code 2.1.259 or later) in the
+  repository. prune-rules can also run as a cloud scheduled task (`/schedule`
+  in the CLI, or claude.ai/code/routines; a research preview per the Claude Code
+  docs, which name no minimum version).

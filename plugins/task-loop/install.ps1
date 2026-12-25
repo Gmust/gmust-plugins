@@ -21,11 +21,13 @@ if (Test-Path $skillDest) { Remove-Item -Recurse -Force $skillDest }
 Copy-Item -Recurse (Join-Path $here 'skills\task-loop') $skillDest
 Copy-Item -Force (Join-Path $here 'agents\task-loop-reviewer.md') (Join-Path $dest 'agents\task-loop-reviewer.md')
 
-# The guard must be LF-only: with CRLF, sh exits 2 and the hook blocks every command.
-# (A git checkout with core.autocrlf=true would otherwise convert it.)
-$guard = Join-Path $skillDest 'scripts\guard-git.sh'
-$text = [IO.File]::ReadAllText($guard) -replace "`r`n", "`n"
-[IO.File]::WriteAllText($guard, $text, (New-Object System.Text.UTF8Encoding($false)))
+# The scripts must be LF-only: with CRLF, sh exits 2, and for the guard a hook
+# that exits 2 blocks every command.
+# (A git checkout with core.autocrlf=true would otherwise convert them.)
+foreach ($script in Get-ChildItem -Path (Join-Path $skillDest 'scripts') -Filter '*.sh') {
+  $text = [IO.File]::ReadAllText($script.FullName) -replace "`r`n", "`n"
+  [IO.File]::WriteAllText($script.FullName, $text, (New-Object System.Text.UTF8Encoding($false)))
+}
 
 Write-Host "Installed:"
 Write-Host "  $skillDest"

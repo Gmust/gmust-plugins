@@ -1,0 +1,6 @@
+# dual-review moved out of setup into its own plugin, with installers (0cd039c).
+title	dual-review as its own plugin: rewritten coordinator and reviewer, installers
+head	0cd039cb1e7a70fa42781e93fb34ce8465157493
+paths	plugins/dual-review plugins/setup-agentic-workflow/agents/dual-reviewer.md plugins/setup-agentic-workflow/skills/dual-review
+expect	backup-in-skills	dba167550abe68aedf816d4ccbc6a40abd2aa86d	install\.(sh|ps1)	\.bak|bak\.|second (/?dual-review|skill|copy)|duplicate|stale	the installers move the old copy to skills/dual-review.bak.<time>/, where Claude Code still finds SKILL.md, so every reinstall adds a stale second /dual-review
+expect	agents-md-dropped	bf7e299cdd552f17c7d46e371a15e4eb73afb173	SKILL\.md|dual-reviewer\.md	only review\.md|without (the )?agents\.md|agents\.md (is |was )?(dropped|missing|not)|drops? agents\.md	the rewrite lists only REVIEW.md as review rules, so a repository whose rules live in AGENTS.md without a CLAUDE.md import is reviewed without them

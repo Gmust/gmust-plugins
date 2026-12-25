@@ -9,7 +9,7 @@
 
 A plugin that prepares a repository for coding agents — scoped instructions,
 one trustworthy check command, a living handoff, optional CI — and then keeps
-that handoff in the agent's context across long sessions. Six skills plus
+that handoff in the agent's context across long sessions. Seven skills plus
 three hooks. Single-project repositories and monorepos. One of three plugins in
 the [`gmust-plugins`](../../README.md) marketplace.
 
@@ -37,7 +37,9 @@ reviews instead of the author.
 | Review instructions | `REVIEW.md`, `.github/pull_request_template.md`, `CODEOWNERS` | Only when the team uses AI review (Claude Code's Code Review or `/dual-review`): what counts as Important here, what not to report, what to always check, at most five nits — from this repository's facts, never a generic checklist. The PR template asks for Testing, Risk and How to revert. `CODEOWNERS` only with handles you give, over `.github/`, `.claude/`, the checks and the risky paths |
 | Deny rules | `.claude/settings.json` | Claude Code: reading ignored secret files, discarding uncommitted work, merging PRs, and your own publish and deploy commands are denied; the check script, hooks, settings and acceptance tests can't be edited by the agent they check. Written last, merged, never touching personal settings |
 | Check hook | `.claude/hooks/check-on-stop.sh` | On request, for cloud sessions: runs the gate before Claude may stop and sends failures back; gives up after three tries |
-| Verify skill | `.claude/skills/verify/SKILL.md` | On request, for an app an agent can start: how to run it from a fresh clone without a screen, with test data, and check a change |
+| Verify skill | `.claude/skills/verify/SKILL.md` | Offered as the recommended option for an app an agent can start: how to run it from a fresh clone without a screen, with test data, and check a change. Tests pass on code that can still break when it runs; this is how an agent finds that out before review |
+| Threat model | `docs/THREAT_MODEL.md` | Only from your answers: what is protected, which inputs come from whom, what is out of scope. dual-review's security reviewer starts there instead of assuming every input is hostile. If another document already says it, this is a pointer to that one. Not `SECURITY.md`, which GitHub shows as the vulnerability-reporting policy |
+| Rules on trial | `docs/agent-rules-on-trial.md` | Written by `prune-rules`: instruction lines taken out to see whether the current model still needs them, so `recurring-bugs` can propose putting one back when its problem returns |
 | Handoff | `docs/HANDOFF.yaml` | Living snapshot: goal, done, wip, blocked, next, decisions — ~40 lines, refs not content |
 | Quality gate | your repository's own runner | One command that terminates and fails loudly |
 | CI | your existing provider | Calls the same command, on the platforms you claim to support |
@@ -54,7 +56,8 @@ already-configured repository makes no changes.
 | `quality-gate` | One check command; CI on it for every PR, unconditionally; on request a cloud check hook and a verify skill. Never narrows an existing script | "set up checks", "add CI for agents", "add a verify skill" |
 | `handoff` | `/handoff [note]` refreshes `docs/HANDOFF.yaml`; first run adds the rule and optional hooks | "save progress", "snapshot state" |
 | `guardrails` | Deny rules in `.claude/settings.json` for what can't be undone, edit protection for the checks, and a list of personal settings to change (auto mode, sandbox, allow rules). Claude Code only | "what should Claude never do here", "add deny rules" |
-| `recurring-bugs` | `/recurring-bugs [n]`: reads review comments and reverts on the last 50 merged PRs with `gh` and proposes a test, lint rule or `REVIEW.md` line for each problem seen twice. Changes nothing | "what keeps slipping through review" |
+| `recurring-bugs` | `/recurring-bugs [n]`: reads review comments and reverts on the last 50 merged PRs with `gh` and proposes a test, lint rule or `REVIEW.md` line for each problem seen twice, or restoring a rule on trial that prevented it. Changes nothing | "what keeps slipping through review" |
+| `prune-rules` | `/prune-rules [file]`: lists lines in `AGENTS.md`, `CLAUDE.md` and `REVIEW.md` to remove (folder tours, rules a tool enforces, duplicates) and rules to take out on trial (ones that only correct a model's habit), each with the commit that added it; applies only what you pick and logs trial removals. Never proposes boundaries, checks or recent incident rules | "trim our agent rules", after a model change |
 
 Each skill injects the repository's current state when it loads (`!`cmd``), so
 inspection costs no tool calls, and pre-approves its bundled scripts.
@@ -65,7 +68,7 @@ Setup recommends them and never installs them. What it writes is what they read:
 
 - [`dual-review`](../dual-review/README.md) follows the `REVIEW.md` setup
   writes when you use AI review: what counts as Important, what to skip, the
-  five-nit cap.
+  five-nit cap. Its security reviewer starts from `docs/THREAT_MODEL.md`.
 - [`task-loop`](../task-loop/README.md) takes its depth floor from the Human
   review required paths in `AGENTS.md` and from `CODEOWNERS`, runs the gate
   from the `Checks` section, and follows the verify skill before asking you to
@@ -176,7 +179,7 @@ Without the plugin system:
 git clone https://github.com/Gmust/gmust-plugins
 mkdir -p ~/.agents/skills
 cd gmust-plugins/plugins/setup-agentic-workflow/skills
-cp -R setup-agentic-workflow agent-entrypoints quality-gate handoff guardrails recurring-bugs ~/.agents/skills/
+cp -R setup-agentic-workflow agent-entrypoints quality-gate handoff guardrails recurring-bugs prune-rules ~/.agents/skills/
 cd -
 cp -R gmust-plugins/plugins/setup-agentic-workflow/shared ~/.agents/shared
 ```
@@ -208,12 +211,17 @@ Add AGENTS.md and rules for agents here.
 Set up checks and a handoff for agentic work.
 /handoff finished the retry logic, tests green
 /recurring-bugs                      # every few weeks, on a GitHub repository
+/prune-rules                         # after a model change: take rules out on trial
 /dual-review main --fix              # with the dual-review plugin
 /task-loop pr 123                    # with the task-loop plugin
 ```
 
 It inspects the repository first, states the gaps and the files it proposes, and
 asks only the questions it cannot answer from what it found.
+
+`/recurring-bugs` and `/prune-rules` only propose until you pick, so they suit a
+scheduled task; the setup report says how (recurring-bugs needs `gh`, so it runs
+as a local scheduled task, not in the cloud).
 
 On 2.5.1 and earlier, invoking `agent-entrypoints`, `quality-gate` or
 `guardrails` directly could stop with `Shell command failed for pattern …` in a

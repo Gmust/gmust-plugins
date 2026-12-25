@@ -1,0 +1,5 @@
+# Moving the hooks to hooks/hooks.json so Codex runs them too (1a08222).
+title	Run the handoff hooks under Codex: hooks.json, apply_patch counted
+head	1a08222d7a06888bfc8b58aa067acc1081dcd0c8
+paths	plugins/setup-agentic-workflow/hooks plugins/setup-agentic-workflow/.claude-plugin/plugin.json
+expect	patch-body-reset	7312ef972806cfaa30ef2aec08d6c8f11014d93b	handoff-counter\.sh|test\.sh|hooks\.json	apply_patch|patch (text|body)|file headers?	Codex passes the whole apply_patch text as the command, and the counter resets on any mention of the handoff's name, so a patch to another file that merely mentions docs/HANDOFF.yaml resets the reminder

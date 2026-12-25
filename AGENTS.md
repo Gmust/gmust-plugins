@@ -3,9 +3,9 @@
 ## Mission and scope
 
 This repository, `Gmust/gmust-plugins`, is the `gmust-plugins` marketplace and
-publishes three plugins. `setup-agentic-workflow`: six skills
+publishes three plugins. `setup-agentic-workflow`: seven skills
 (`setup-agentic-workflow` orchestrator, `agent-entrypoints`, `quality-gate`,
-`handoff`, `guardrails`, and the user-run `recurring-bugs`), shared templates
+`handoff`, `guardrails`, and the user-run `recurring-bugs` and `prune-rules`), shared templates
 and helpers, and hooks that keep a living
 `docs/HANDOFF.yaml` in context across compaction; it prepares other
 repositories for coding agents. `dual-review`: a user-invoked consensus code
@@ -64,9 +64,11 @@ Never write to a path outside this repository as part of a change here.
 | --- | --- | --- | --- |
 | Orchestrator | `.../skills/setup-agentic-workflow/SKILL.md` | Inspect once, ask once, run the parts, validate | behavioral scenarios, run by hand |
 | Part skills | `.../skills/{agent-entrypoints,quality-gate,handoff,guardrails}/SKILL.md` | One artifact each; standalone and idempotent; guardrails writes last and only `.claude/settings.json` permissions | behavioral scenarios, run by hand |
-| Review mining | `.../skills/recurring-bugs/SKILL.md` | Read-only proposals from merged PRs' review comments and reverts | behavioral scenarios, run by hand |
+| Review mining | `.../skills/recurring-bugs/SKILL.md` | Read-only proposals from merged PRs' review comments and reverts, including restoring a rule on trial | behavioral scenarios, run by hand |
+| Instruction pruning | `.../skills/prune-rules/SKILL.md` | Proposes lines to remove or take out on trial; edits only what the user picks; logs trial removals in the target's `docs/agent-rules-on-trial.md` | behavioral scenarios, run by hand |
 | Review plugin | [plugins/dual-review](plugins/dual-review/AGENTS.md) | Coordinator and read-only reviewer: consensus rounds, risk-based depth, optional fix and verify | its `evaluation.md`, run by hand |
-| Task-loop plugin | [plugins/task-loop](plugins/task-loop/AGENTS.md) | Plan, implement, depth-based review rounds, ask before commit; commit guard | `tests/guard-git.test.sh`; its `evaluation.md`, run by hand |
+| Task-loop plugin | [plugins/task-loop](plugins/task-loop/AGENTS.md) | Plan, implement, run it, depth-based review rounds, ask before commit; commit guard; time table, budget and stats | `tests/guard-git.test.sh`, `tests/timing.test.sh`; its `evaluation.md`, run by hand |
+| Review bench | [bench/](bench/README.md) | Cases of bugs this repository shipped (commit that introduced each, commit that fixed it); scratch repositories without the fixes; runs a review headless and scores the report | `bench/bench.sh check` (structure, and that no fix leaks into a scratch repository) |
 | Hooks | `.../hooks/hooks.json` (read by Claude Code and Codex), `.../hooks/*.sh` | Re-inject handoff on SessionStart; remind every N mutating calls; block Stop once per turn while files changed this session are newer than the handoff, or it fails lint | `hooks/test.sh` |
 | Templates | `.../shared/templates.md` | Skeletons the skills fill in, incl. `HANDOFF.yaml` and the living-handoff rule | none automated |
 | Scenarios | `.../shared/evaluation.md` | How a change is judged | run by hand in disposable repositories |
@@ -75,7 +77,7 @@ Never write to a path outside this repository as part of a change here.
 | Manifests | `.claude-plugin/marketplace.json`, `plugins/*/.claude-plugin/plugin.json` | Marketplace and plugin identity | none automated |
 | Skill text check | `tests/skill-arguments.test.sh` | No `$0`, `$1`, … in any plugin's `SKILL.md` | itself |
 | Skill injection check | `tests/skill-injections.test.py` | Every `` !`command` `` in a `SKILL.md` exits 0 in an empty and a populated repo and needs no permission prompt | itself |
-| CI | `.github/workflows/tests.yml` | The gate on three platforms | itself |
+| CI | `.github/workflows/tests.yml` | The gate on three platforms; the bench check with full history | itself |
 | Issue forms | `.github/ISSUE_TEMPLATE/*.yml` | One form per plugin; each labels its issues `plugin: <name>` (the labels exist on GitHub) | none automated |
 
 Three plugins are declared in `marketplace.json`. `dual-review` and `task-loop`
@@ -129,11 +131,17 @@ plugin, so a per-plugin file for setup would only restate it.
   issue form and label when it is added to `marketplace.json`.
 - Behavior claimed in any `SKILL.md` needs a scenario in `shared/evaluation.md`.
   A passing unit test is not evidence that the skill behaves correctly.
+- A change meant to make a review better or cheaper (round caps, lenses, the
+  reviewer's instructions, which rounds task-loop runs) is judged on the bench,
+  default against the change, on the same cases, more than once each; a bench
+  run's keyword score is a hint, and the report is the evidence. When a review
+  misses a bug that later gets fixed, add it as a case: the commit that
+  introduced it, the fix, the file and a keyword.
 
 ## Checks
 
 ```sh
-python3 -B -m unittest discover -s plugins/setup-agentic-workflow/shared/tests -v && sh plugins/setup-agentic-workflow/hooks/test.sh && sh plugins/task-loop/tests/guard-git.test.sh && sh tests/skill-arguments.test.sh && python3 -B tests/skill-injections.test.py
+python3 -B -m unittest discover -s plugins/setup-agentic-workflow/shared/tests -v && sh plugins/setup-agentic-workflow/hooks/test.sh && sh plugins/task-loop/tests/guard-git.test.sh && sh plugins/task-loop/tests/timing.test.sh && sh tests/skill-arguments.test.sh && python3 -B tests/skill-injections.test.py && sh bench/bench.sh check
 ```
 
 Standard library only; no installation step. CI runs this on Ubuntu, macOS and

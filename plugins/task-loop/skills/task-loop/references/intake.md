@@ -17,7 +17,7 @@ Run these in Phase 0, before the lock is written: while a run is active, the com
 
 ```sh
 gh repo view --json owner,name --jq '.owner.login + " " + .name'
-gh pr view <n> --json number,title,body,url,headRefName,baseRefName,author,reviewDecision,files
+gh pr view <n> --json number,title,body,url,headRefName,baseRefName,isCrossRepository,author,reviewDecision,files
 git branch --show-current     # must equal headRefName; if not, ask, then: gh pr checkout <n>
 ```
 

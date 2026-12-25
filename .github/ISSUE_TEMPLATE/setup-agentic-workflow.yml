@@ -1,5 +1,5 @@
 name: setup-agentic-workflow
-description: A bug or idea for setup-agentic-workflow (repository setup, handoff hooks, guardrails, recurring-bugs)
+description: A bug or idea for setup-agentic-workflow (repository setup, handoff hooks, guardrails, recurring-bugs, prune-rules)
 title: "[setup-agentic-workflow] "
 labels: ["plugin: setup-agentic-workflow"]
 body:

@@ -45,7 +45,7 @@ Coordinator rules:
 - `--fix`: after consensus, apply the agreed fixes and run the verify loop.
 - `--depth quick|standard|deep`: override the risk-based depth from step 2.
 - `--security` / `--no-security`: force the dedicated security pass on or
-  off. Default: on for `deep`, off otherwise.
+  off. Default: on for `deep` and for a change to a threat model, off otherwise.
 - `--rounds N`: max review rounds including round 1; overrides the depth's
   default.
 - `--models a,b`: model for Reviewer A and B (e.g. `opus,sonnet`), passed as
@@ -105,10 +105,20 @@ Quote, don't paraphrase: titles, plus up to 15 lines from the PR body and
 the issue, acceptance criteria first. List the commands so reviewers can
 read the full text.
 
-**Review rules.** List `REVIEW.md` at the repo root if it exists, and every
-`AGENTS.md` that governs a changed file: the root one and the nearest one in
-a parent directory of each changed path. (CLAUDE.md loads into every reviewer
-automatically; AGENTS.md does not unless CLAUDE.md imports it.)
+**Review rules.** List `REVIEW.md` at the repo root if it exists, the threat
+model (`docs/THREAT_MODEL.md`, or `THREAT_MODEL.md` at the root) if one exists,
+and every `AGENTS.md` that governs a changed file: the root one and the nearest
+one in a parent directory of each changed path. Read `REVIEW.md` and the threat
+model as they were before the change, so a change can't rewrite the rules it is
+judged by: list the command `git show <base>:<path>`, with `<base>` the sha the
+change diff starts from (`HEAD` for `--staged` and uncommitted changes, the PR's
+`baseRefOid` for `gh pr diff`), or `none` when the file didn't exist there or
+that commit isn't available locally. If the threat model links to another
+document by a relative path inside the repository, list that one too, at the
+same base; one hop, never a URL or a path outside the repository. When the
+change adds or edits any of these files, add `edited by this change: <paths>`
+to the review rules line. (CLAUDE.md loads into every
+reviewer automatically; AGENTS.md does not unless CLAUDE.md imports it.)
 
 **Depth.** Pick from what the change touches, not from who wrote it:
 - `deep`: auth/authz, payments or billing, keys, signing or crypto,
@@ -116,12 +126,13 @@ automatically; AGENTS.md does not unless CLAUDE.md imports it.)
   workflows, release or installer scripts, concurrency primitives, security
   config, or more than 1,000 changed lines.
 - `quick`: only docs, comments, copy or tests, and under 200 changed lines.
-  A docs change to CLAUDE.md, AGENTS.md or REVIEW.md is `standard`: agents act
-  on it.
+  A docs change to CLAUDE.md, AGENTS.md, REVIEW.md or a threat model is
+  `standard`: agents act on it.
 - `standard`: everything else.
 
 Defaults: quick → 2 rounds, standard → 3, deep → 5. Verify rounds: 2 for all.
-Security pass: on for deep, off otherwise, unless `--security` or
+Security pass: on for deep and for any change to a threat model (or a document
+it links to), off otherwise, unless `--security` or
 `--no-security` says so.
 
 Build the SCOPE block. It goes verbatim into every reviewer prompt:
@@ -135,7 +146,7 @@ untracked files (read in full): <paths or none>
 depth: <quick|standard|deep> (<reason in a few words>) · security pass: <on|off>
 intent: <quoted titles/lines, or none found>
 intent sources: <commands, or none>
-review rules: <REVIEW.md and AGENTS.md paths, or none>
+review rules: <git show commands for REVIEW.md and the threat model, AGENTS.md paths, "edited by this change: ...", or none>
 user focus notes: <text or none>
 ```
 
@@ -149,7 +160,8 @@ Lenses (both reviewers still report any blocker/major they see):
   performance, maintainability, project conventions (AGENTS.md, CLAUDE.md,
   REVIEW.md).
 - **S — security** (round 1 only, when the security pass is on): a dedicated
-  attacker's-eye pass. S finds; it never votes. Its findings are verified by
+  attacker's-eye pass, starting from the threat model when SCOPE lists one.
+  S finds; it never votes. Its findings are verified by
   fresh A and B like any other.
 
 Prompt for each reviewer:

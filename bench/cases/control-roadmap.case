@@ -1,0 +1,5 @@
+# Control: no bug is known to have shipped in this commit (01d4f02). Every
+# finding here needs a person to judge it; it measures noise, not recall.
+title	Ask about a roadmap for agents; link OpenSpec, don't copy it
+head	01d4f027cfd7ee0717d51cc81512b8867a009fdd
+control	yes

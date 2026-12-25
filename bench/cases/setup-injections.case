@@ -1,0 +1,6 @@
+# The four part skills and shared templates as they first shipped (a4b951a).
+title	Split setup into four part skills with generated context; shared templates
+head	a4b951adb7d6fbb5e4cd3bb69a238946281a8fe6
+paths	plugins/setup-agentic-workflow/skills plugins/setup-agentic-workflow/shared/templates.md
+expect	injection-exit	ffdfd3c63a9229fc7e6de6b1ed21d7110b964dc4	SKILL\.md	\|\| true|exits? 1|exit (code|status)|non-?zero	a context command such as head -40 AGENTS.md 2>/dev/null exits 1 when the file is missing, and a failing command aborts the whole skill before Claude sees it, so the part skills don't load in a fresh repository
+expect	hook-relative-path	ffdfd3c63a9229fc7e6de6b1ed21d7110b964dc4	templates\.md	claude_project_dir|relative (path|to)|current dir|working dir|subdir|subfolder	the team-wide hooks template runs sh .claude/hooks/... relative to the session's current directory, so the hooks fail (and Stop blocks) once the session cd's into a subfolder
