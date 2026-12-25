@@ -84,6 +84,12 @@ that affect the result, in a concise batch:
   separate design tooling, linked from the map when it is already present.
 - In a monorepo, which projects are in scope for this setup.
 - Actual project constraints such as sensitive data or deployment boundaries.
+- For a product with users, data, keys or a release pipeline: what must be
+  protected, which inputs come from outside (and from whom), and what is
+  deliberately out of scope. The answers become `docs/THREAT_MODEL.md`, which
+  dual-review's security reviewer starts from. Skip it when the user has
+  nothing to say; never invent one. When an existing document already holds it,
+  the file is a short pointer to that document.
 - AI code review: Claude Code's Code Review, `/dual-review`, or none. Either
   of the first two gets a `REVIEW.md`; none gets no file. Owner handles for
   `CODEOWNERS`, and whether anyone besides the user reviews (a solo repository
@@ -92,7 +98,8 @@ that affect the result, in a concise batch:
   publishing, deploying, deleting data, merging. Those become deny rules.
 - Whether agents will run in cloud sessions or Projects threads (Claude Code):
   that decides the check hook and the cloud notes in the report.
-- For an app an agent can start: whether to add a verify skill, and the test
+- For an app an agent can start: a verify skill, offered as the recommended
+  option (tests pass on code that can still fail when it runs), and the test
   data it may use.
 
 For an empty repository without a selected stack, ask about the intended stack
@@ -108,8 +115,9 @@ re-inspect. Each part is idempotent and skips what is already correct.
 
 1. **agent-entrypoints** — `AGENTS.md`, `CLAUDE.md`, per-project files, working
    agreement, boundaries, code and document map (including the design source
-   of truth and any spec framework), `ROADMAP.md` when the user wants one, and
-   `REVIEW.md` and the PR template when AI review is used.
+   of truth and any spec framework), `ROADMAP.md` when the user wants one,
+   `docs/THREAT_MODEL.md` from the user's answers, and `REVIEW.md` and the PR
+   template when AI review is used.
 2. **quality-gate** — the single check command, CI on it when requested, and,
    on request, the cloud check hook and the verify skill.
 3. **handoff** — living `docs/HANDOFF.yaml`, the handoff rule, optional hooks.
@@ -158,7 +166,11 @@ these same invariants manually when unavailable.
 
 On a repeat invocation, fill only remaining gaps. Do not duplicate sections,
 imports, or equivalent documents, rewrite a completed handoff, or change dates
-just because setup ran. If requirements are already met, report no changes.
+just because setup ran. A rule listed in `docs/agent-rules-on-trial.md` was
+taken out on purpose by [prune-rules](../prune-rules/SKILL.md): don't add it
+back, unless it is one prune-rules never proposes (a boundary, a review path, a
+deny-rule sentence) or git history doesn't show it was ever in that file; then
+ignore the row and name it in the report. If requirements are already met, report no changes.
 Re-read the final artifacts against the requested outcomes: would another setup
 run need to change anything? Resolve concrete gaps before finishing.
 
@@ -172,8 +184,9 @@ plugin system) for a fresh-context review before each PR when the user chose
 it and it is not installed; the branch rules from the templates on a GitHub
 repository; and, for Claude Code, the settings only the user can change
 (templates, "Report: settings only the user can change"), each with a
-one-line reason, including `/doctor prompt-audit` and `/recurring-bugs` every
-few weeks. The agent that wrote a change doesn't approve it: say who reviews
+one-line reason, including `/doctor prompt-audit`, and a scheduled task for
+`/recurring-bugs` and `/prune-rules` (templates, "Report: settings only the
+user can change"). The agent that wrote a change doesn't approve it: say who reviews
 what (automated review only for docs and copy, one person for ordinary
 changes, two for the riskiest paths, when the user named them).
 For skill maintenance, use [behavioral scenarios](../../shared/evaluation.md).

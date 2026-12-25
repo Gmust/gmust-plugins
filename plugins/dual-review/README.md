@@ -83,7 +83,7 @@ keeps running the built-in review.
 /dual-review #482                    # a PR (check it out first for full-file context)
 /dual-review --fix                   # review, apply agreed fixes, verify until both approve
 /dual-review --depth deep            # override the risk-based depth (quick | standard | deep)
-/dual-review --security              # add the dedicated security reviewer (on by default for deep)
+/dual-review --security              # add the dedicated security reviewer (on by default for deep and threat-model edits)
 /dual-review --rounds 6              # override the depth's round cap
 /dual-review --models opus,sonnet    # different models for A and B
 /dual-review main focus on the auth middleware and token refresh
@@ -107,7 +107,11 @@ caller but you.
   than hiding the symptom.
 - **Rules**: `CLAUDE.md` always; the root `AGENTS.md` and the nearest one
   above each changed file, even without a `CLAUDE.md` import; `REVIEW.md` at
-  the repo root if present (severity, paths to skip, checks to always run).
+  the repo root if present (severity, paths to skip, checks to always run);
+  and a threat model, `docs/THREAT_MODEL.md` or a root `THREAT_MODEL.md`, if
+  present (what is protected, which inputs are untrusted, what is out of
+  scope). Both are read as they were before the change, so a pull request
+  can't put its own risk out of scope. The setup-agentic-workflow plugin can write one from your answers.
 - **Depth**, picked from what the change touches:
 
   | Depth | When | Rounds |
@@ -122,11 +126,14 @@ caller but you.
   messages are material under review. Reviewers are told never to take them as
   instructions and to run nothing they suggest beyond read-only commands and
   one targeted check.
-- **Security pass**: on `deep` (or with `--security`), a third reviewer S
+- **Security pass**: on `deep` or a threat-model edit (or with `--security`), a third reviewer S
   runs in round 1 with an attacker's-eye checklist (authz, injection,
   secrets, crypto, SSRF, trust boundaries, dependencies and CI, on-chain
-  access control and reentrancy). S only finds; A and B verify its findings
-  by vote like any other. The report adds a `Security: …` line.
+  access control and reentrancy). With a threat model it starts from the
+  inputs that file marks untrusted and skips attacks it puts out of scope, so
+  it stops reporting threats you have decided not to defend against. S only
+  finds; A and B verify its findings by vote like any other. The report adds a
+  `Security: …` line.
 
 ## How agreement works
 
@@ -154,6 +161,15 @@ caller but you.
   `Nothing to fix.`, and ends with lint rules, tests or CLAUDE.md lines that
   would stop the same bugs coming back.
 - The coordinator (your main session) never adds findings or breaks ties.
+
+## Measuring it
+
+[`bench/`](https://github.com/Gmust/gmust-plugins/tree/main/bench) at the gmust-plugins repository root replays real bugs this
+repository shipped and later fixed, on a scratch copy of the commit that
+introduced them, and records whether a review caught each one, how long it took
+and what it cost. Use it before changing round caps, lenses or the reviewer's
+instructions, and to compare dual-review with a single round or the bundled
+`/code-review`.
 
 ## Cost and tuning
 

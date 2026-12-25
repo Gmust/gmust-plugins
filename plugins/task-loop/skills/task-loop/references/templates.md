@@ -1,6 +1,6 @@
 # Templates for `.task-loop/<id>/`
 
-Keep files short and factual. Update `state.md` at the end of every phase. `timings.log` is append-only, one line per event: `<label> start|end <unix seconds>`.
+Keep files short and factual. Update `state.md` at the end of every phase. `timings.log` is append-only, one line per event: `<label> start|end <unix seconds>`; a label may occur more than once (`run` and `manual` again after a review round). `scripts/timing.sh` reads `timings.log` and the `depth`, `phase` and `rounds` lines of `state.md`: keep those formats as shown.
 
 ## state.md
 
@@ -18,9 +18,14 @@ depth: standard (recommended: standard, because <reason>; chosen by: user | --de
 models: sonnet,sonnet | default | <a,b from --models>
 worktree: none | .claude/worktrees/task-loop-<id> (branch task-loop/<id>)
 max_rounds: 3
-phase: intake | plan | acceptance | implement | review-1 | manual | review-2 | review-3 | final | done | aborted
-rounds: 1:dual-review/standard VERIFIED(3) 2:code-review/medium FIXED(1) 3:dual-review/quick CLEAN
-manual: none | pending | passed | problem-fixed | skipped
+second_opinion: no | yes
+budget: none | 30m
+push_branch: none | task-loop/<id>
+push_trusted: yes | no (<which requirement has an author who isn't OWNER, MEMBER or COLLABORATOR>)
+started: <unix seconds>
+phase: intake | plan | acceptance | implement | manual | review-1 | review-2 | review-3 | final | done | aborted
+rounds: 1:dual-review/standard FIXED(3) 2:dual-review/quick VERIFIED(1)
+manual: not-needed | pending | passed | problem-fixed | skipped | not-checked
 open_questions: Q1 (review-1), Q2 (review-2)
 ```
 
@@ -116,9 +121,12 @@ They define done. The implementation makes them pass without editing them; a cha
 
 ```markdown
 # Run it and manual checks
-- <date> verify skill: <what was exercised, the failing case tried> → works | problem: <output>
-- <date> device check: <skill, steps> → works | problem: <description>
+- <date> before review, verify skill: <what was exercised, the failing case tried> → works | problem: <output>
+- <date> before review, device check: <skill, steps> → works | problem: <description>
 - <date> asked the user: <steps> → result: works | problem: <description> → fixed in <files> | skipped
+- <date> not checked (unattended): <steps the user would have run>
+- <date> after round 2, verify skill again: <the parts round 2 changed> → works
+- or: not needed: <why: docs, comments, copy or tests only>
 ```
 
 ## summary.md
@@ -139,18 +147,19 @@ standard (chosen by the user; recommended: standard)
 - <risky path touched, and where it is marked: AGENTS.md / CODEOWNERS / REVIEW.md>, or "none"
 
 ## Review rounds
-- Round 1 (dual-review, standard): VERIFIED, 3 fixes
-- Round 2 (code-review, medium): FIXED, 1 fix
-- Round 3 (dual-review, quick): CLEAN
+- Round 1 (dual-review, standard): FIXED, 3 fixes (one not approved by its verify)
+- Round 2 (dual-review, quick): VERIFIED, 1 fix
 
 ## Checks
 - `<command>` → pass
 
 ## Time
-<output of the timings awk from Phase 7: one line per phase and round, then the total>
+<output of timing.sh table: one line per phase and round, then the total>
+Budget: none | 30m, used 24m | 30m, stopped before round 3
 
-## Manual checks
-- passed | skipped | not needed
+## Run it and manual checks
+- verify skill: works (before review; again after round 2) | not needed
+- the user: passed | skipped | not checked, unattended: <steps>
 
 ## Open items
 - Q1: <decision the user still has to make>
@@ -160,5 +169,8 @@ standard (chosen by the user; recommended: standard)
 - path (+added/-removed)
 
 ## Proposed commit message
-<message>
+<message; subject starts with WIP: when not ready>
+
+## Branch
+not pushed | committed, not pushed: <why> | pushed task-loop/<id> at <sha> (open a pull request with: gh pr create --head task-loop/<id>)
 ```

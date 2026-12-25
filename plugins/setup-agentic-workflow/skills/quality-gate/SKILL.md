@@ -1,6 +1,6 @@
 ---
 name: quality-gate
-description: "Establish one shared check command for a repository and, on request, CI that calls it on every pull request, a Stop hook that runs it before a cloud session may finish, and a verify skill that says how to run the app and check a change: reuse an existing script or task runner, never narrow it, compose a minimal command only when none exists, run baseline before and after. Use when a repo has no single check command, when checks and CI disagree, when adding CI or a check hook for agents, or when agents need to know how to run and check the app. Does not create AGENTS.md, deny rules or the handoff."
+description: "Establish one shared check command for a repository; on request, CI that calls it on every pull request and a Stop hook that runs it before a cloud session may finish; and, recommended for any app an agent can start, a verify skill that says how to run the app and check a change: reuse an existing script or task runner, never narrow it, compose a minimal command only when none exists, run baseline before and after. Use when a repo has no single check command, when checks and CI disagree, when adding CI or a check hook for agents, or when agents need to know how to run and check the app. Does not create AGENTS.md, deny rules or the handoff."
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/shared/scripts/*), Bash(git status *), Bash(git log *), Bash(git diff *), Bash(jq *)
 ---
 
@@ -67,8 +67,13 @@ the baseline, then propose before editing.
   script even where the repository has no shell scripts, because cloud
   sessions run on Ubuntu. Guardrails then protects the hook, the settings and
   the gate from edits by the agent.
-- **Verify skill (only for an app an agent can run, on request):**
-  `.claude/skills/verify/SKILL.md` from the template: exact commands to
+- **Verify skill (for an app an agent can run; offer it as the recommended
+  option):** tests pass on code that still breaks when the app runs, and
+  reviewers read code rather than run it, so this is how an agent checks its
+  own work before anyone reviews it. Offer it whenever the repository has
+  something an agent can start (a server, a CLI, a mobile app with a
+  simulator); write it only on a yes. `.claude/skills/verify/SKILL.md` from the
+  template: exact commands to
   install, start the services it needs, load test data and start the app
   without a screen; then, for a change, exercise the changed part, try
   something that should fail, and show the output. Test data only. Follow it

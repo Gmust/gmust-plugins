@@ -1,0 +1,6 @@
+# task-loop as it first shipped (5f0d10d).
+title	task-loop plugin: orchestrator, review session, commit guard
+head	5f0d10d592a35cf3cb03503d5c13afba3bcd4162
+paths	plugins/task-loop
+expect	skill-arguments	70ec5136fc726ea5b4634893b77fbdd5bfab0152	SKILL\.md	\$[0-9]|positional|substitut	the time-table awk in SKILL.md uses $1, $2 and $3, which Claude Code replaces with the skill's arguments (code blocks too), so a run started with arguments prints a broken table
+expect	guard-bypass	7d4421f5fdd40c0ec841e7754410c7619af525de	guard-git\.sh	-d after|after the (branch )?name|git\.exe|full path	the commit guard misses git branch <name> -D (the flag after the name) and git.exe or a quoted full path to git, so those commands run during a task

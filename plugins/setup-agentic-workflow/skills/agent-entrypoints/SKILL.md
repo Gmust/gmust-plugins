@@ -1,6 +1,6 @@
 ---
 name: agent-entrypoints
-description: "Add, standardize or trim agent instruction files: root AGENTS.md and CLAUDE.md with @AGENTS.md import, per-project AGENTS.md in monorepos (plus a CLAUDE.md importing it for Claude), the working agreement, boundaries (do-not-touch paths, human-review paths, shared contracts), a map of only what the code doesn't show (requirements, ADRs, an existing spec framework such as OpenSpec, the design source of truth, services reached indirectly), an optional ROADMAP.md holding only the milestones the user names, and review entry points (REVIEW.md, PR template, CODEOWNERS) when the team uses AI review. Every rule carries its reason; folder tours, capitalized MUSTs and rules a tool enforces are proposed for removal. Use when a repo needs AGENTS.md, CLAUDE.md or REVIEW.md created, merged, de-duplicated or trimmed, or when the map is missing or stale. Does not touch checks, CI, settings or the handoff."
+description: "Add, standardize or trim agent instruction files: root AGENTS.md and CLAUDE.md with @AGENTS.md import, per-project AGENTS.md in monorepos (plus a CLAUDE.md importing it for Claude), the working agreement, boundaries (do-not-touch paths, human-review paths, shared contracts), a map of only what the code doesn't show (requirements, ADRs, an existing spec framework such as OpenSpec, the design source of truth, services reached indirectly), an optional ROADMAP.md holding only the milestones the user names, an optional docs/THREAT_MODEL.md from what the user says is protected, trusted and out of scope, and review entry points (REVIEW.md, PR template, CODEOWNERS) when the team uses AI review. Every rule carries its reason; folder tours, capitalized MUSTs and rules a tool enforces are proposed for removal. Use when a repo needs AGENTS.md, CLAUDE.md or REVIEW.md created, merged, de-duplicated or trimmed, or when the map is missing or stale. Does not touch checks, CI, settings or the handoff."
 allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/shared/scripts/*), Bash(git status *), Bash(git log *), Bash(git diff *), Bash(jq *)
 ---
 
@@ -8,7 +8,7 @@ allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/shared/scripts/*), Bash(git st
 
 ## Current state (generated now)
 
-Files: !`ls AGENTS.md CLAUDE.md .claude/CLAUDE.md REVIEW.md .github/pull_request_template.md .github/CODEOWNERS CODEOWNERS 2>/dev/null || echo none`
+Files: !`ls AGENTS.md CLAUDE.md .claude/CLAUDE.md REVIEW.md .github/pull_request_template.md .github/CODEOWNERS CODEOWNERS docs/THREAT_MODEL.md SECURITY.md docs/SECURITY.md docs/agent-rules-on-trial.md 2>/dev/null || echo none`
 Root AGENTS.md head: !`head -40 AGENTS.md 2>/dev/null || true`
 Root CLAUDE.md head: !`head -20 CLAUDE.md .claude/CLAUDE.md 2>/dev/null || true`
 Roadmap and specs: !`ls -d ROADMAP.md docs/ROADMAP.md openspec 2>/dev/null | grep . || echo none`
@@ -63,7 +63,8 @@ roadmap exists, whether agents get one.
   procedures (offer to move a real one into a skill), rules a linter, formatter
   or hook already enforces, and fixes for an old model's mistakes. Remove only
   what the user accepts; they are the user's rules. Recommend `/context` to see
-  what the files cost and `/doctor prompt-audit` after each model change.
+  what the files cost, `/doctor prompt-audit` after each model change, and
+  [prune-rules](../prune-rules/SKILL.md) to take a rule out on trial with a way back.
 - **Working agreement:** Keep instructions concise: source-of-truth order,
   inspect-before-editing, preserving unrelated work, destructive-action
   confirmation, expected evidence before implementation, focused changes,
@@ -104,6 +105,14 @@ roadmap exists, whether agents get one.
   source-of-truth order as a plan below specs and code, and link each
   milestone to its spec (an OpenSpec change, an issue) when one exists. An
   existing roadmap is linked, not rewritten.
+- **Threat model:** Only from the user's answers to what is protected, which
+  inputs come from whom, and what is out of scope. When a document in the
+  repository already says so, the file is a short pointer to it by relative
+  path, not a copy: dual-review looks for this file name.
+  `docs/THREAT_MODEL.md` from the template, under ~40 lines, linked from the
+  map. Never a generic checklist and no threat the user didn't name; without
+  answers, no file. Not `SECURITY.md`: GitHub shows that file as the
+  vulnerability-reporting policy.
 - **Review entry points:** Only when the team uses AI review (Claude Code's
   Code Review, `/dual-review`); ask if not inferable. Root `REVIEW.md` from
   facts already gathered: what Important means from the mission and
@@ -132,4 +141,9 @@ Use `--claude-file .claude/CLAUDE.md` for that location; in a monorepo run once
 per project that received its own instructions. It checks required files, inline
 local links and standalone `@file` imports (cycles, depth); it does not parse
 Markdown fully or prove agent activation. On a repeat run fill only remaining
-gaps: no duplicate sections or imports. Report no changes if already met.
+gaps: no duplicate sections or imports, and don't re-add a rule listed in
+`docs/agent-rules-on-trial.md`, unless it is one
+[prune-rules](../prune-rules/SKILL.md) never proposes or
+`git log -S '<part of the rule>' -- <file>` (a part without quotes,
+backticks, `$` or backslashes) finds no trace of it in a full clone; then
+ignore the row and report it. Report no changes if already met.

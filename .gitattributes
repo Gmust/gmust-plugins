@@ -3,3 +3,5 @@
 # exits 2 blocks the tool call or the end of the turn.
 *.sh text eol=lf
 *.ps1 text eol=crlf
+# Bench cases are tab-separated and read by sh and awk: a CR would end up in the sha.
+*.case text eol=lf

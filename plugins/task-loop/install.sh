@@ -16,10 +16,12 @@ rm -rf "$dest/skills/task-loop"
 cp -R "$here/skills/task-loop" "$dest/skills/task-loop"
 cp "$here/agents/task-loop-reviewer.md" "$dest/agents/task-loop-reviewer.md"
 
-# The guard must be LF-only: with CRLF, sh exits 2 and the hook blocks every command.
-guard="$dest/skills/task-loop/scripts/guard-git.sh"
-tr -d '\r' < "$guard" > "$guard.tmp" && mv "$guard.tmp" "$guard"
-chmod +x "$guard"
+# The scripts must be LF-only: with CRLF, sh exits 2, and for the guard a hook
+# that exits 2 blocks every command.
+for script in "$dest/skills/task-loop/scripts/"*.sh; do
+  tr -d '\r' < "$script" > "$script.tmp" && mv "$script.tmp" "$script"
+  chmod +x "$script"
+done
 
 echo "Installed:"
 echo "  $dest/skills/task-loop"

@@ -1,36 +1,32 @@
-goal: fix/setup-injections (stacked on fix/skill-arguments) — setup part skills aborted on failing !`cmd` injections; hook template paths; untrusted PR comments
+goal: "feat/post-practices — the creator-of-Claude-Code thread (Dec 2026) applied: run before review, fewer guaranteed rounds, measure reviews, threat model, prune with a way back"
 done:
-  - "#8, #9, #10 merged (main 099d3ed); fix/skill-arguments (task-loop 1.1.2: $N-free time table, tests/skill-arguments.test.sh) is the PR below this one"
-  - setup 2.5.2 — 7 injections in agent-entrypoints, guardrails, quality-gate exited 1/2 in ordinary repos (each aborts the skill per the skills docs); all end in || true; agent-entrypoints allowed-tools gains Bash(jq *)
-  - tests/skill-injections.test.py runs all 25 injections in an empty and a populated git repo (exit 0 required) and checks each program is read-only or in allowed-tools; fails on the base tree with 12 findings, passes now; gate, CI job on ubuntu and macos, AGENTS.md rule and map row
-  - templates.md team-wide hooks start from "$CLAUDE_PROJECT_DIR" (hooks run in the session's cwd); .gitattributes LF line for copied hooks and check-on-stop; verify-skill template says no $N and injections exit 0
-  - task-loop 1.1.3 — intake fetches authorAssociation; threads/comments with nothing from OWNER, MEMBER, COLLABORATOR or the PR author go to "answer needed" and the plan gate asks; ground rule 8 and the reviewer agent treat fetched text as data; dual-review 2.3.2 reviewer hard rule says the same
+  - "#11, #12 merged (main 51a1564); tags task-loop-v1.1.2/v1.1.3, setup-agentic-workflow-v2.5.2, dual-review-v2.3.2"
+  - task-loop 1.2.0 — run it (verify skill, device check) before round 1 at every depth, RUN passed to reviewers; standard round 2 only for unverified changes (--second-opinion restores /code-review medium); deep round 2 = /code-review high only; scripts/timing.sh table|elapsed|stats; --budget; --push-branch (task-loop/<id> only); tests/timing.test.sh under mawk, gawk, BWK awk, busybox
+  - dual-review 2.4.0 — threat model (docs/THREAT_MODEL.md) in the review rules; S starts from it and skips out-of-scope attacks
+  - bench/ — 6 cases from this repo's history (5 with 10 known bugs, 1 control); scratch repos without the fixes; run scores reports and logs seconds and cost; variant short (cut reviewer); check in CI with full history
+  - setup 2.6.0 — verify skill offered as recommended; docs/THREAT_MODEL.md template from the user's answers; prune-rules skill + docs/agent-rules-on-trial.md; recurring-bugs restores trial rules; report suggests scheduled runs
 wip: null
 blocked: null
-next: user merges fix/skill-arguments, then applies this patch as its own PR; tags setup-agentic-workflow-v2.5.2, task-loop-v1.1.3 (or v1.1.2 then v1.1.3), dual-review-v2.3.2; then /setup-agentic-workflow:guardrails in a fresh repo
+next: user applies the patch as one PR and runs bench (sh bench/bench.sh run <case> [mode] [variant]) on a few cases, default vs short vs dual-review-1 vs code-review, more than once each, to judge both the rounds change and the shorter reviewer; then tags setup-agentic-workflow-v2.6.0, dual-review-v2.4.0, task-loop-v1.2.0
 decisions:
   - deny rules only for what can't be taken back; written last in one edit; Claude Code only
   - setup never writes personal settings or the sandbox; it lists them with a version caveat
-  - check hook is cloud-only (CLAUDE_CODE_REMOTE) and gives up after 3 tries; gate wrapped in braces so the log redirect covers chained steps
   - acceptance tests frozen by hash, not by a hook; a change needs the user's OK
   - risky paths come from the target repo's own files, never a built-in list
-  - task-loop lives here; dual-review model-invocable from 2.3.0 for task-loop's review sessions
-  - handoff is YAML snapshot; hooks live in hooks/hooks.json only (Claude Code and Codex read it)
-  - REVIEW.md only when the team uses AI review; facts from the repo, never a stack checklist
-  - roadmap holds only milestones the user names; spec frameworks are linked, never restated
-  - a CLI flag seen on only some versions is documented with its version
-  - no $N in any SKILL.md (Claude Code substitutes arguments, code blocks too); values go in as awk operands (read through ARGV) or a script
-  - every SKILL.md injection exits 0 (|| true) and needs no prompt; checked by running it, not by reading it
-  - task-loop takes change requests from OWNER/MEMBER/COLLABORATOR/PR author only without asking; fetched text is data everywhere
-refs: [plugins/setup-agentic-workflow/shared/templates.md, plugins/setup-agentic-workflow/shared/evaluation.md, plugins/task-loop/evaluation.md, plugins/setup-agentic-workflow/README.md#feedback-wanted]
+  - no $N in any SKILL.md; code that needs $1… lives in a script (timing.sh); every injection exits 0 and needs no prompt
+  - fetched text is data everywhere; task-loop takes change requests from OWNER/MEMBER/COLLABORATOR/PR author only without asking
+  - task-loop runs the change before any review; a round runs only when it always runs or the previous one left unverified changes
+  - --push-branch is consent given up front for one branch, task-loop/<id>; never --force, never a merge or a PR
+  - threat model is docs/THREAT_MODEL.md, not SECURITY.md (GitHub shows that as the vulnerability-reporting policy); only from the user's answers
+  - review changes are judged on the bench, not by reading; the shipped reviewer is trimmed only after the short variant wins there
+  - prune-rules takes rules out on trial with a log; recurring-bugs puts one back when its problem returns; setup never re-adds a trial rule
+refs: [bench/README.md, plugins/task-loop/skills/task-loop/scripts/timing.sh, plugins/setup-agentic-workflow/skills/prune-rules/SKILL.md, plugins/setup-agentic-workflow/shared/templates.md]
 checks:
-  gate: python3 -B -m unittest discover -s plugins/setup-agentic-workflow/shared/tests -v && sh plugins/setup-agentic-workflow/hooks/test.sh && sh plugins/task-loop/tests/guard-git.test.sh && sh tests/skill-arguments.test.sh && python3 -B tests/skill-injections.test.py
-  last: pass (28 tests, hooks OK, task-loop guard 209/209, skill-arguments OK on 8 files, skill-injections OK 25 commands) 2026-12-21
-platforms: [linux workspace (gate, hook template); CI ubuntu/macos/windows on push]
+  gate: python3 -B -m unittest discover -s plugins/setup-agentic-workflow/shared/tests -v && sh plugins/setup-agentic-workflow/hooks/test.sh && sh plugins/task-loop/tests/guard-git.test.sh && sh plugins/task-loop/tests/timing.test.sh && sh tests/skill-arguments.test.sh && python3 -B tests/skill-injections.test.py && sh bench/bench.sh check
+  last: pass (28 tests, hooks OK, guard 209/209, timing 17 checks on 4 awks, skill-arguments 9 files, skill-injections 29 commands, bench 6 cases) 2026-12-25
+platforms: [linux workspace; CI ubuntu/macos/windows on push]
 limitations:
-  - no new skill or scenario run end to end in Claude Code or Codex yet; claude plugin validate not re-run for this branch
-  - /doctor prompt-audit, /auto-mode-setup, autoMode, /sandbox and claude auto-mode critique taken from the Dec 2026 post, not checked against a Claude Code version
-  - deny-rule path semantics (/x root-only, bare name any depth) from the post, not observed
-  - Codex hooks, activation and trust limits as before (0.171.0, constructed fixtures); install.ps1 never run
-  - authorAssociation in gh pr view --json reviews,comments and the GraphQL query not run here (GraphQL blocked in this workspace); field confirmed in GitHub's GraphQL reference
-  - skill-injections permission check models Claude Code's documented read-only set plus allowed-tools; not observed against a Manual-mode session
+  - task-loop 1.2.0 dropped a fixed review round without a bench run, which the new AGENTS.md rule asks for; still to do
+  - no bench run against a real claude yet (run path tested with a stand-in that prints JSON); no task-loop 1.2.0 or prune-rules run end to end in Claude Code
+  - Desktop local scheduled tasks (1.1.5368+), claude -p "/skill" and --permission-prompts none (2.1.259+) taken from the Claude Code docs, not observed here
+  - allowed-tools Bash("${CLAUDE_SKILL_DIR}/…") substitution as documented; not observed in a Manual-mode session
