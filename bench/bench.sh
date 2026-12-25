@@ -60,7 +60,14 @@ prepare() { # <case> <dir>
       g rm -q --ignore-unmatch -- "$gone"
     done
   fi
-  git -C "$root" log -1 --format=%B "$head" > "$dir/.git/bench-message"
+  if [ -z "$paths" ]; then
+    git -C "$root" log -1 --format=%B "$head" > "$dir/.git/bench-message"
+  else
+    # The original message describes the whole commit; with only part of it here,
+    # reviewers would spend findings on what is missing.
+    printf '%s\n\nPart of a larger commit. Only these paths are here; the rest is out of scope:\n%s\n' \
+      "$(field "$cf" title)" "$paths" > "$dir/.git/bench-message"
+  fi
   g commit -q --allow-empty -F "$dir/.git/bench-message"
   rm -f "$dir/.git/bench-message" "$dir/.git/FETCH_HEAD"
   g reflog expire --expire=now --all

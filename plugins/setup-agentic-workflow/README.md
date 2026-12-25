@@ -85,7 +85,7 @@ that file exists:
 | --- | --- | --- |
 | `handoff-inject.sh` | SessionStart (startup, resume, compact, clear) | Puts the handoff plus `git log -5` / `git status --short` back into context; flags lint problems |
 | `handoff-counter.sh` | PostToolUse | Every `HANDOFF_EVERY` (default 15) mutating calls — Edit/Write, Codex `apply_patch`, or Bash that looks like a write — reminds the agent to refresh, with current git facts; resets whenever the handoff's content changes |
-| `handoff-stop.sh` | Stop | Refuses to end the turn while files changed this session are newer than the handoff, or `next` is empty, or the file exceeds 40 lines. Once per turn |
+| `handoff-stop.sh` | Stop | Refuses to end the turn while files changed this session (committed ones included) are newer than the handoff, or `next` is empty, or the file exceeds 40 lines. Once per turn |
 
 `HANDOFF_FILE` overrides the path, relative to the session's directory or, when
 it is not there, the git root. Remove the Stop entry from

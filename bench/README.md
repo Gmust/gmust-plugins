@@ -50,7 +50,8 @@ BENCH_CLAUDE_FLAGS="--model sonnet" sh bench/bench.sh run task-loop-plugin
 
 `run` builds a scratch repository in a temporary folder outside this checkout: branch
 `main` at the parent of `head`, branch `bench` with one commit holding the
-change and its original message. The fix commits are never fetched into it, and
+change, with its original message or, when `paths` keeps only part of the
+commit, the case's title and a note that the rest is out of scope. The fix commits are never fetched into it, and
 the original commit is pruned, so its history doesn't hold the answer. The
 folder is outside the checkout because Claude Code loads `CLAUDE.md` from every
 parent folder, and this repository's rules name several of these bugs; `run`

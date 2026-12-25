@@ -2,8 +2,11 @@
 # SessionStart (any source): mark session start, put the handoff snapshot back into context.
 # No-op when the repo has no handoff — safe in any project.
 . "$(dirname "$0")/_common.sh"
-# compaction continues the session: keep its start so the Stop gate still sees earlier edits
-[ "$(printf '%s' "$input" | jq -r '.source // empty')" = compact ] && [ -f "$marker" ] || touch "$marker"
+# compaction and resume continue the session: keep its start so the Stop gate still sees earlier edits
+case "$(printf '%s' "$input" | jq -r '.source // empty')" in
+  compact|resume) [ -f "$marker" ] || touch "$marker" ;;
+  *) touch "$marker" ;;
+esac
 f="$cwd/$hf"
 [ -f "$f" ] || exit 0
 printf 'HANDOFF (%s, state that survives context resets). Continue from `next`; update after each verified step.\n---\n' "$hf"

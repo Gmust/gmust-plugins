@@ -15,6 +15,18 @@ git_truth() {
 }
 # handoff content problems, one per line; empty = ok
 handoff_lint() {
-  grep -qE '^next:[[:space:]]*[^[:space:]~]' "$1" && ! grep -qE '^next:[[:space:]]*null[[:space:]]*$' "$1" || echo "next is empty/null"
+  # next may be one line, a list or a block; empty, null, ~, "" and a bare comment don't count
+  awk '
+    function empty(v) {
+      sub(/^#.*/, "", v); sub(/[ \t]+#.*/, "", v); gsub(/^[ \t]+|[ \t\r]+$/, "", v)
+      return v ~ /^(-|~|null|Null|NULL|""|\047\047|\[[ \t]*\]|\{[ \t]*\})?$/
+    }
+    /^next:/ { v = $0; sub(/^next:/, "", v); block = (v ~ /^[ \t]*[|>][-+0-9]*[ \t]*(#.*)?\r?$/)
+      if (!block && !empty(v)) ok = 1
+      open = 1; next }
+    open && /^[^ \t#-]/ { open = 0 }
+    open { v = $0; if (block) { if (v ~ /^[ \t]+[^ \t\r]/) ok = 1; next }
+      sub(/^[ \t]*(-[ \t]+)*/, "", v); if (!empty(v)) ok = 1 }
+    END { exit !ok }' "$1" || echo "next is empty/null"
   [ "$(wc -l < "$1")" -le 40 ] || echo "over 40 lines"
 }

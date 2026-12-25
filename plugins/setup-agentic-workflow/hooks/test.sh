@@ -21,6 +21,9 @@ mkdir sub; printf '{"cwd":"%s/sub","session_id":"%s"}' "$T" "$S" | sh "$H/handof
 touch -t 200001010000 "$TMPDIR/handoff-session-$S"; touch -t 200101010000 .git/ref
 j ',"source":"compact"' | sh "$H/handoff-inject.sh" >/dev/null
 [ -n "$(find "$TMPDIR/handoff-session-$S" -newer .git/ref)" ] && fail "compact moved session start"
+# so does resuming
+j ',"source":"resume"' | sh "$H/handoff-inject.sh" >/dev/null
+[ -n "$(find "$TMPDIR/handoff-session-$S" -newer .git/ref)" ] && fail "resume moved session start"
 touch "$TMPDIR/handoff-session-$S"
 
 # Codex wants JSON on every exit 0 of Stop
@@ -30,6 +33,23 @@ j '' | sh "$H/handoff-stop.sh" | grep -q block || fail "stop should block (space
 [ "$(j ',"stop_hook_active":true' | sh "$H/handoff-stop.sh")" = '{}' ] || fail "stop loop guard"
 sleep 1; touch docs/HANDOFF.yaml
 j '' | sh "$H/handoff-stop.sh" | grep -q block && fail "stop after refresh"
+# staging or committing an edit does not hide it from the gate
+sleep 1; echo z >> "a b.py"; git add "a b.py"
+j '' | sh "$H/handoff-stop.sh" | grep -q block || fail "staged edit missed"
+git -c user.name=t -c user.email=t@t commit -qm two
+j '' | sh "$H/handoff-stop.sh" | grep -q block || fail "committed edit missed"
+sleep 1; touch docs/HANDOFF.yaml
+j '' | sh "$H/handoff-stop.sh" | grep -q block && fail "committed edit after refresh"
+# a commit pulled in during the session is someone else's work
+g() { git -c user.name=t -c user.email=t@t -c protocol.file.allow=always "$@"; }
+git clone -q "$T" "$T.up"; (cd "$T.up" && echo p > pulled.py && g add pulled.py && g commit -qm pulled)
+sleep 1; g pull -q --ff-only "$T.up" HEAD; [ -f pulled.py ] || fail "pull setup"
+[ "$(j '' | sh "$H/handoff-stop.sh")" = '{}' ] || fail "pulled commit blocked"
+# a handoff in a package folder sees commits beside it, whatever the user's log settings
+git config log.showSignature true; mkdir -p pkg/docs; cp docs/HANDOFF.yaml pkg/docs/; sleep 1; echo k > pkg/k.py
+g add pkg; g commit -qm pkg
+printf '{"cwd":"%s/pkg","session_id":"%s"}' "$T" "$S" | sh "$H/handoff-stop.sh" | grep -q block || fail "package commit missed"
+sleep 1; touch docs/HANDOFF.yaml
 
 cnt() { cat "$TMPDIR/handoff-counter-$S" 2>/dev/null || echo 0; }
 b() { j ",\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"$1\"}" | sh "$H/handoff-counter.sh"; }
@@ -60,5 +80,8 @@ j '' | sh "$H/handoff-stop.sh" | grep -q block && fail "pre-session change block
 # lint: empty next must block even with fresh handoff
 printf 'goal: t\nnext: null\n' > docs/HANDOFF.yaml
 j '' | sh "$H/handoff-stop.sh" | grep -q 'fails lint' || fail "lint block"
-printf 'goal: t\nnext: x\n' > docs/HANDOFF.yaml
-rm -rf "$T" "$TMPDIR/handoff-session-$S" "$TMPDIR/handoff-counter-$S" "$TMPDIR/handoff-counter-$S.sum"; echo OK
+lint() { printf "$1" > docs/HANDOFF.yaml; j '' | sh "$H/handoff-stop.sh" | grep -q 'fails lint'; }
+for v in 'next:\nrefs: []\n' 'next: ""\n' 'next: ~\n' 'next: # todo\n' 'next:\n  # todo\nrefs: [a]\n' 'next: |\n' 'next: []\n' 'next: NULL\n' 'next:\n  null\n' 'next:\n  -\n' 'next:\n  - ""\n' 'next:\nrefs:\n  - a\n' 'goal: t\n'; do lint "$v" || fail "lint passed: $v"; done
+for v in 'next: x\n' 'next:\n  - do y\n' 'next:\n- do y\n' 'next: |\n  do y\n' 'next: "x"\n' 'next: nullable column\n' 'next: |\n  # heading\n' 'next:\n-\n  do y\n' 'next: fix #12\n'; do
+  lint "$v" && fail "lint blocked: $v"; j '' | sh "$H/handoff-stop.sh" | jq -e . >/dev/null || fail "no JSON: $v"; done
+rm -rf "$T" "$T.up" "$TMPDIR/handoff-session-$S" "$TMPDIR/handoff-counter-$S" "$TMPDIR/handoff-counter-$S.sum"; echo OK
