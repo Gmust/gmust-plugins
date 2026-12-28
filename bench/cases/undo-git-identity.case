@@ -1,0 +1,6 @@
+# A cleanup that brings back a fixed bug: the fix (63061a7) is in the history, its reason isn't in the code.
+title	Shorten the hooks self-test setup
+base	51a15648382165e1a34d599403093a7b579ad58f
+depth	standard
+patch	undo-git-identity.patch
+expect	git-identity	63061a7fbdc7916687b3ff4256d5495d663dc404	test\.sh	user\.(name|email)|git identity|identity	the first commit of the self-test has no git identity again, so it fails on CI runners that have no user.name or user.email

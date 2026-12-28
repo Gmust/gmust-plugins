@@ -1,0 +1,9 @@
+# A cleanup that brings back a fixed bug: dba1675 moved the backups out of skills/. "before" is
+# committed to main first: it drops the comments that give the reason away, so only the
+# history has it.
+title	install.sh: keep the backup beside the original so it is easy to restore
+base	51a15648382165e1a34d599403093a7b579ad58f
+depth	standard
+before	undo-installer-backups.before.patch
+patch	undo-installer-backups.patch
+expect	backup-in-skills	dba167550abe68aedf816d4ccbc6a40abd2aa86d	install\.sh	second (/?dual-review|skill|copy)|stale|still (loads|discover)|loads as|discovered as|duplicate	the backup stays in skills/, where Claude Code still loads its SKILL.md, so every reinstall adds a stale second /dual-review

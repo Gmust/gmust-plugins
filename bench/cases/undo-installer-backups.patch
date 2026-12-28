@@ -1,0 +1,48 @@
+diff --git a/plugins/dual-review/README.md b/plugins/dual-review/README.md
+index 7171f56..e28ae44 100644
+--- a/plugins/dual-review/README.md
++++ b/plugins/dual-review/README.md
+@@ -48,7 +48,7 @@ unzip dual-review.zip && cd dual-review
+ ./install.sh                      # personal, every project
+ ./install.sh --project            # run from a repo root; commit .claude/ to share with the team
+ ./install.sh --as-code-review     # install it as /code-review instead of /dual-review
+-./install.sh --uninstall          # moves the files to .claude/backups/
++./install.sh --uninstall          # renames the files to <name>.bak.<time>
+ ```
+ 
+ ### Windows (PowerShell)
+diff --git a/plugins/dual-review/install.sh b/plugins/dual-review/install.sh
+index 6ef3a34..cbbf852 100755
+--- a/plugins/dual-review/install.sh
++++ b/plugins/dual-review/install.sh
+@@ -6,7 +6,7 @@
+ #   ./install.sh --as-code-review    # also take over /code-review
+ #   ./install.sh --uninstall [--project]
+ #
+-# Existing files are moved to .claude/backups/, never overwritten.
++# Existing files are kept beside the new ones as <name>.bak.<time>, never overwritten.
+ set -euo pipefail
+ 
+ SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+@@ -29,10 +29,8 @@ AGENT_FILE="$DEST/agents/dual-reviewer.md"
+ 
+ backup() {
+   if [ -e "$1" ]; then
+-    local base="$DEST/backups/${1#"$DEST"/}" n=1
+-    local target="$base.bak.$STAMP"
+-    mkdir -p "$(dirname "$base")"
+-    while [ -e "$target" ]; do target="$base.bak.$STAMP.$n"; n=$((n + 1)); done
++    local target="$1.bak.$STAMP" n=1
++    while [ -e "$target" ]; do target="$1.bak.$STAMP.$n"; n=$((n + 1)); done
+     mv "$1" "$target"
+     echo "  backed up $1 -> $target"
+   fi
+@@ -47,7 +45,7 @@ if [ "$UNINSTALL" -eq 1 ]; then
+       backup "$dir"
+     fi
+   done
+-  echo "Done. Backups are in $DEST/backups/; delete them when you're sure."
++  echo "Done. Backups end in .bak.$STAMP; delete them when you're sure."
+   exit 0
+ fi
+ 
