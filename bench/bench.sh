@@ -8,13 +8,16 @@
 #   sh bench/bench.sh run <case> [mode] [variant]
 #        mode:    dual-review (default) | dual-review-1 (round 1 only) | code-review
 #        variant: default | a folder under bench/variants/ laid over plugins/dual-review
+#                 | @<git ref>: plugins/dual-review as it was at that tag or commit
 #   sh bench/bench.sh score <case> <report.md>   which expected bugs a report names
 #
 # A scratch repository holds only the commit before the bug and one commit with
 # the change: the fix commits are never fetched, so a reviewer can't find them.
+# An "undo" case (base + patch) is the opposite: the change brings back a bug whose
+# fix is in the history, and finding it there is the point.
 # Extra claude flags: BENCH_CLAUDE_FLAGS="--model opus". BENCH_KEEP=1 keeps the
 # scratch folder. POSIX sh, git, awk;
-# run needs claude and python3.
+# run needs claude and python3, and tar for @<git ref>.
 
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -41,14 +44,30 @@ prepare() { # <case> <dir>
   [ ! -e "$dir" ] || die "$dir already exists"
   head=$(field "$cf" head)
   paths=$(field "$cf" paths)
-  base=$(git -C "$root" rev-parse --verify -q "$head^") || die "$1: $head has no parent here (shallow clone? git fetch --unshallow)"
+  patch=$(field "$cf" patch)
+  before=$(field "$cf" before)
+  if [ -n "$patch" ]; then
+    base=$(field "$cf" base)
+  else
+    base=$(git -C "$root" rev-parse --verify -q "$head^") || die "$1: $head has no parent here (shallow clone? git fetch --unshallow)"
+  fi
   git init -q "$dir" || die "git init failed"
   g() { git -C "$dir" -c user.name=bench -c user.email=bench@example.invalid -c commit.gpgsign=false "$@"; }
   g fetch -q --no-tags "$root" "$base" || die "$1: cannot fetch $base"
   g checkout -q -B main FETCH_HEAD
-  g fetch -q --no-tags "$root" "$head" || die "$1: cannot fetch $head"
+  if [ -n "$before" ]; then
+    g apply --index "$cases/$before" || die "$1: $before does not apply to $base"
+    g commit -q -m "Shorten comments"
+  fi
   g checkout -q -b bench
-  if [ -z "$paths" ]; then
+  if [ -n "$patch" ]; then
+    g apply --index "$cases/$patch" || die "$1: $patch does not apply to $base"
+  else
+    g fetch -q --no-tags "$root" "$head" || die "$1: cannot fetch $head"
+  fi
+  if [ -n "$patch" ]; then
+    :
+  elif [ -z "$paths" ]; then
     g read-tree -u --reset "$head"
   else
     # shellcheck disable=SC2086  # paths are space-separated by design
@@ -60,7 +79,9 @@ prepare() { # <case> <dir>
       g rm -q --ignore-unmatch -- "$gone"
     done
   fi
-  if [ -z "$paths" ]; then
+  if [ -n "$patch" ]; then
+    field "$cf" title > "$dir/.git/bench-message"
+  elif [ -z "$paths" ]; then
     git -C "$root" log -1 --format=%B "$head" > "$dir/.git/bench-message"
   else
     # The original message describes the whole commit; with only part of it here,
@@ -72,7 +93,7 @@ prepare() { # <case> <dir>
   rm -f "$dir/.git/bench-message" "$dir/.git/FETCH_HEAD"
   g reflog expire --expire=now --all
   g gc -q --prune=now
-  if git -C "$dir" cat-file -e "$head" 2>/dev/null; then die "$1: the original commit is still in the scratch repository"; fi
+  if [ -z "$patch" ] && git -C "$dir" cat-file -e "$head" 2>/dev/null; then die "$1: the original commit is still in the scratch repository"; fi
   # claude -p runs a project's hooks, MCP servers and skills without a trust prompt,
   # so a case must not bring any along. A .claude symlink has no trailing slash, and
   # .Claude is the same folder on macOS and Windows.
@@ -101,13 +122,13 @@ clean_parents() { # <dir>
 score() { # <case> <report file>: prints "caught <names>" and "missed <names>"
   cf=$(case_file "$1")
   awk -F '\t' '$1 == "expect" { print $2 "\t" $4 "\t" $5 }' "$cf" | while IFS="$tab" read -r name file_re key_re; do
-    # A report item starts at a list bullet, a numbered line, a heading, a table row or a blank line;
-    # the file and the keyword must show up in the same item.
+    # A report item starts at an unindented list bullet, numbered line, heading, table row or
+    # finding; nested bullets and later paragraphs belong to it. The file and the keyword must show up in the same item.
     # The patterns go in through the environment: awk -v would eat their backslashes.
     hit=$(BENCH_F="$file_re" BENCH_K="$key_re" awk '
       BEGIN { f = tolower(ENVIRON["BENCH_F"]); k = tolower(ENVIRON["BENCH_K"]) }
       function check() { if (chunk != "" && tolower(chunk) ~ f && tolower(chunk) ~ k) found = 1; chunk = "" }
-      /^[[:space:]]*$/ || /^[[:space:]]*([-*] |#+ |[0-9]+[.)] |F[0-9]+ |FINDING |[|])/ { check() }
+      /^([-*] |#+ |[0-9]+[.)] |[*]*F[0-9]+ |FINDING |[|])/ { check() }
       { chunk = chunk "\n" $0 }
       END { check(); print found ? "yes" : "no" }' "$2")
     printf '%s %s\n' "$hit" "$name"
@@ -120,7 +141,18 @@ check_case() { # <case name>: prints problems, returns 1 if any
   problem() { echo "  $1: $2"; bad=1; }
   head=$(field "$cf" head)
   [ -n "$(field "$cf" title)" ] || problem "$1" "no title"
-  case "$head" in *[!0-9a-f]*|"") problem "$1" "head must be a full sha" ;; esac
+  patch=$(field "$cf" patch)
+  if [ -n "$patch" ]; then
+    # from here on "head" is the commit the patch applies to
+    head=$(field "$cf" base)
+    for p in $patch $(field "$cf" before); do
+      [ -f "$cases/$p" ] || { problem "$1" "no file $p"; return 1; }
+    done
+    if git -C "$root" cat-file -e "$head:bench" 2>/dev/null; then problem "$1" "base already holds bench/, which spells out the answers"; fi
+  elif [ -n "$(field "$cf" base)" ]; then
+    problem "$1" "base without a patch line"; return 1
+  fi
+  case "$head" in *[!0-9a-f]*|"") problem "$1" "head (or base) must be a full sha" ;; esac
   [ "${#head}" -eq 40 ] || problem "$1" "head must be a full 40-character sha"
   git -C "$root" cat-file -e "$head^{commit}" 2>/dev/null || { problem "$1" "head $head not in this repository"; return 1; }
   base=$(git -C "$root" rev-parse --verify -q "$head^") || { problem "$1" "head has no parent"; return 1; }
@@ -131,6 +163,7 @@ check_case() { # <case name>: prints problems, returns 1 if any
   done
   # shellcheck disable=SC2086
   changed=$(git -C "$root" diff --no-renames --name-only "$base" "$head" -- $paths)
+  [ -z "$patch" ] || changed=$(git -C "$root" apply --numstat "$cases/$patch" | cut -f3)
   [ -n "$changed" ] || problem "$1" "the change is empty"
   n=$(awk -F '\t' '$1 == "expect"' "$cf" | wc -l | tr -d ' ')
   control=$(field "$cf" control)
@@ -144,7 +177,11 @@ check_case() { # <case name>: prints problems, returns 1 if any
   printf '%s\n' "$fixes" | while IFS="$tab" read -r fix file_re; do
     [ -n "$fix" ] && [ "$fix" != bad ] || continue
     [ "${#fix}" -eq 40 ] || echo "  $1: fixed-in $fix must be a full sha"
-    git -C "$root" merge-base --is-ancestor "$head" "$fix" 2>/dev/null || echo "  $1: $fix is not a later commit than head"
+    if [ -n "$patch" ]; then
+      git -C "$root" merge-base --is-ancestor "$fix" "$head" 2>/dev/null || echo "  $1: $fix is not in the history of base"
+    else
+      git -C "$root" merge-base --is-ancestor "$head" "$fix" 2>/dev/null || echo "  $1: $fix is not a later commit than head"
+    fi
     printf '%s\n' "$changed" | grep -Eq -e "$file_re" || echo "  $1: no changed file matches $file_re"
   done | grep . && bad=1
   # Patterns must fit the bug, not any remark about the file.
@@ -163,7 +200,9 @@ check_case() { # <case name>: prints problems, returns 1 if any
   if (prepare "$1" "$scratch/repo") 2>"$scratch/err"; then
     git -C "$scratch/repo" diff --quiet main bench -- && problem "$1" "the scratch change is empty"
     awk -F '\t' '$1 == "expect" { print $3 }' "$cf" | while IFS= read -r fix; do
-      if git -C "$scratch/repo" cat-file -e "$fix" 2>/dev/null; then echo "  $1: fix $fix leaked into the scratch repository"; fi
+      if git -C "$scratch/repo" cat-file -e "$fix" 2>/dev/null; then
+        [ -n "$patch" ] || echo "  $1: fix $fix leaked into the scratch repository"
+      elif [ -n "$patch" ]; then echo "  $1: fix $fix is missing from the scratch history"; fi
     done | grep . && bad=1
   else
     problem "$1" "prepare failed: $(cat "$scratch/err")"
@@ -212,7 +251,7 @@ case "$cmd" in
     command -v claude >/dev/null || die "claude not found"
     command -v python3 >/dev/null || die "python3 not found"
     stamp=$(date +%Y%m%d-%H%M%S)
-    out="$here/out/$name-$mode-$variant-$stamp"
+    out="$here/out/$name-$mode-$(printf '%s' "$variant" | tr '/@' '__')-$stamp"
     mkdir -p "$out"
     scratch=$(new_scratch) || die "mktemp failed"
     trap '[ -n "${BENCH_KEEP:-}" ] || rm -rf "$scratch"' EXIT
@@ -222,13 +261,22 @@ case "$cmd" in
     set --
     case "$mode" in
       dual-review|dual-review-1)
-        cp -R "$root/plugins/dual-review" "$scratch/plugin"
-        if [ "$variant" != default ]; then
+        case "$variant" in
+          @*)
+            mkdir "$scratch/old"
+            git -C "$root" archive "${variant#@}" plugins/dual-review > "$scratch/old.tar" || die "no plugins/dual-review at ${variant#@} (a tag? git fetch --tags)"
+            tar -xf "$scratch/old.tar" -C "$scratch/old" && mv "$scratch/old/plugins/dual-review" "$scratch/plugin" || die "cannot unpack ${variant#@}"
+            ;;
+          *) cp -R "$root/plugins/dual-review" "$scratch/plugin" ;;
+        esac
+        if [ "$variant" != default ] && [ "${variant#@}" = "$variant" ]; then
           [ -d "$here/variants/$variant" ] || die "no variant $variant in bench/variants/"
           cp -R "$here/variants/$variant/." "$scratch/plugin/"
         fi
         set -- --plugin-dir "$scratch/plugin"
         prompt="/dual-review:dual-review main"
+        depth=$(field "$cases/$name.case" depth)
+        [ -z "$depth" ] || prompt="$prompt --depth $depth"
         [ "$mode" = dual-review-1 ] && prompt="$prompt --rounds 1"
         ;;
       code-review)
@@ -269,7 +317,7 @@ PY
     echo "bench: the score is a keyword match; read $out/report.md before you trust it"
     ;;
   *)
-    sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
     exit 2
     ;;
 esac

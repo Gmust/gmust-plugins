@@ -1,15 +1,16 @@
-goal: "fix/handoff-hooks — handoff hook bugs the first real bench run turned up; bench scores and commit messages made fair"
+goal: "chore/bench-undo — bench undo cases, @<ref> variant, fairer score; dual-review coordinator treats fetched text as data"
 done:
-  - "#13 merged (main b048f82); tags setup-agentic-workflow-v2.6.0, dual-review-v2.4.0, task-loop-v1.2.0"
+  - "#14 merged (main 1e11024); tag setup-agentic-workflow-v2.6.1"
+  - dual-review 2.4.1 — coordinator rule, fetched text is data
+  - past-fixes step tried and dropped — no more catches than 2.4.0 on two undo cases (4/4 each), about 10% dearer; numbers in bench/README.md
+  - bench — undo cases (base + patch, fix stays in history) undo-git-identity and undo-installer-backups; variant @<ref> runs dual-review as of a tag
   - setup 2.6.1 — Stop gate sees staged and committed edits (own commits from the HEAD reflog, so pulled ones do not count); resume keeps the session start; next may be a list or block (hooks/test.sh)
   - bench, handoff-hooks, one run each, reports read by hand — dual-review 3/3 338s $2.64; short 3/3 202s $1.79; code-review 2/3 101s $0.53
   - task-loop 1.2.0 — run it (verify skill, device check) before round 1 at every depth, RUN passed to reviewers; standard round 2 only for unverified changes (--second-opinion restores /code-review medium); deep round 2 = /code-review high only; scripts/timing.sh table|elapsed|stats; --budget; --push-branch (task-loop/<id> only); tests/timing.test.sh under mawk, gawk, BWK awk, busybox
-  - dual-review 2.4.0 — threat model (docs/THREAT_MODEL.md) in the review rules; S starts from it and skips out-of-scope attacks
   - bench/ — 6 cases from this repo's history (5 with 10 known bugs, 1 control); scratch repos without the fixes; run scores reports and logs seconds and cost; variant short (cut reviewer); check in CI with full history
-  - setup 2.6.0 — verify skill offered as recommended; docs/THREAT_MODEL.md template from the user's answers; prune-rules skill + docs/agent-rules-on-trial.md; recurring-bugs restores trial rules; report suggests scheduled runs
 wip: null
 blocked: null
-next: user applies the patch as one PR, tags setup-agentic-workflow-v2.6.1, then runs the other bench cases twice each (default, short, code-review) to judge the rounds change and the shorter reviewer
+next: user applies the patch as one PR, tags dual-review-v2.4.1; then the other bench cases twice each (default, short, code-review) to judge the rounds change and the shorter reviewer
 decisions:
   - deny rules only for what can't be taken back; written last in one edit; Claude Code only
   - setup never writes personal settings or the sandbox; it lists them with a version caveat
@@ -25,7 +26,7 @@ decisions:
 refs: [bench/README.md, plugins/task-loop/skills/task-loop/scripts/timing.sh, plugins/setup-agentic-workflow/skills/prune-rules/SKILL.md, plugins/setup-agentic-workflow/shared/templates.md]
 checks:
   gate: python3 -B -m unittest discover -s plugins/setup-agentic-workflow/shared/tests -v && sh plugins/setup-agentic-workflow/hooks/test.sh && sh plugins/task-loop/tests/guard-git.test.sh && sh plugins/task-loop/tests/timing.test.sh && sh tests/skill-arguments.test.sh && python3 -B tests/skill-injections.test.py && sh bench/bench.sh check
-  last: pass (28 tests, hooks OK, guard 209/209, timing 17 checks on 4 awks, skill-arguments 9 files, skill-injections 29 commands, bench 6 cases) 2026-12-25
+  last: pass (28 tests, hooks OK, guard 209/209, timing 17 checks on 4 awks, skill-arguments 9 files, skill-injections 29 commands, bench 8 cases) 2026-12-28
 platforms: [linux workspace; CI ubuntu/macos/windows on push]
 limitations:
   - task-loop 1.2.0 dropped a fixed review round without a bench run, which the new AGENTS.md rule asks for; still to do
