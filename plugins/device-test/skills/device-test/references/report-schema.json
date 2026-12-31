@@ -1,0 +1,694 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "device-test/report-schema.json",
+  "title": "device-test report (.device-test/runs/<run-id>/report.json)",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "status",
+    "run_id",
+    "target",
+    "tested_sha",
+    "trust",
+    "platforms",
+    "scenarios",
+    "findings",
+    "not_tested"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "status": {
+      "enum": [
+        "passed",
+        "failed",
+        "inconclusive",
+        "skipped_no_runtime_changes",
+        "runtime_unavailable",
+        "stopped_at_trust_gate"
+      ]
+    },
+    "status_reason": {
+      "type": "string"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "target": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "pr",
+            "branch",
+            "working-tree"
+          ]
+        },
+        "pr": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "branch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dirty": {
+          "type": "boolean",
+          "description": "working-tree: the checkout had uncommitted changes, so tested_sha is a snapshot commit (snapshot.mjs)."
+        },
+        "head_sha": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "working-tree: the commit the checkout was on."
+        }
+      }
+    },
+    "focus": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "tested_sha": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "null only when nothing was checked out (trust gate stop, runtime_unavailable before checkout). working-tree: the snapshot.mjs sha; run snapshot.mjs again to see whether the report is stale."
+    },
+    "base_sha": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "carried_from": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Always null: every run is fresh."
+    },
+    "verified_by": {
+      "enum": [
+        "independent",
+        "same_session"
+      ],
+      "description": "v1.4, optional: independent = the run was planned and judged by an agent that did not write the change; same_session = by the one that did."
+    },
+    "started_at": {
+      "type": "string"
+    },
+    "duration_seconds": {
+      "type": "number",
+      "description": "Seconds from the start of the trust gate to marks.report.end in timings.json, which the first report.mjs build after report.json exists sets once (report.mjs build sets this field; rebuilds do not move the end)."
+    },
+    "trust": {
+      "type": "object",
+      "required": [
+        "classification",
+        "level",
+        "fork",
+        "with_secrets",
+        "decision"
+      ],
+      "properties": {
+        "classification": {
+          "enum": [
+            "own",
+            "member",
+            "untrusted"
+          ]
+        },
+        "level": {
+          "enum": [
+            "ask",
+            "members",
+            "all"
+          ]
+        },
+        "fork": {
+          "type": "boolean"
+        },
+        "author": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "author_association": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "with_secrets": {
+          "type": "boolean",
+          "description": "Whether secrets reached PR code (true by default for own/member; false for untrusted unless --with-secrets)."
+        },
+        "decision": {
+          "enum": [
+            "auto",
+            "approved",
+            "declined",
+            "no_answer"
+          ],
+          "description": "no_answer: non-interactive run, nobody could approve."
+        },
+        "build_time_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Touched files that execute at build/install time."
+        }
+      }
+    },
+    "backend": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "none",
+            "local",
+            "staging",
+            "mock"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "urls": {
+          "type": "object",
+          "description": "v1.1, optional: per-platform base URL when the platforms reach the backend through different hosts (e.g. android http://10.0.2.2:<port>, ios http://localhost:<port>).",
+          "properties": {
+            "android": {
+              "type": "string"
+            },
+            "ios": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "platforms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "platform",
+          "status"
+        ],
+        "properties": {
+          "platform": {
+            "enum": [
+              "android",
+              "ios"
+            ]
+          },
+          "status": {
+            "enum": [
+              "tested",
+              "unavailable",
+              "not_requested",
+              "build_failed",
+              "boot_failed",
+              "skipped"
+            ]
+          },
+          "device": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "os": {
+                "type": "string"
+              },
+              "started_by_us": {
+                "type": "boolean"
+              }
+            }
+          },
+          "build_mode": {
+            "enum": [
+              "full",
+              "js_only",
+              "none"
+            ],
+            "description": "full: the app was built (incrementally when possible). none: nothing was built. js_only is not used."
+          },
+          "build_seconds": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "smoke": {
+            "enum": [
+              "passed",
+              "failed",
+              "not_run"
+            ],
+            "description": "Smoke launch result (step 6)."
+          }
+        }
+      }
+    },
+    "changed_files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "category"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "ui",
+              "navigation",
+              "state/logic",
+              "native",
+              "config/deps",
+              "backend",
+              "non-runtime"
+            ]
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "area",
+          "title",
+          "platform",
+          "covers",
+          "oracle",
+          "auth",
+          "result",
+          "flow",
+          "repro"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "platform": {
+            "enum": [
+              "android",
+              "ios"
+            ]
+          },
+          "covers": {
+            "type": "string",
+            "description": "file:hunk or concrete risk."
+          },
+          "oracle": {
+            "type": "object",
+            "required": [
+              "source",
+              "structural"
+            ],
+            "properties": {
+              "source": {
+                "enum": [
+                  "user",
+                  "task",
+                  "pr_description",
+                  "issue",
+                  "existing_test",
+                  "docs",
+                  "code_structure"
+                ]
+              },
+              "ref": {
+                "type": "string"
+              },
+              "structural": {
+                "type": "boolean"
+              }
+            }
+          },
+          "auth": {
+            "enum": [
+              "real_ui",
+              "shortcut",
+              "none"
+            ],
+            "description": "How the scenario got past login."
+          },
+          "result": {
+            "enum": [
+              "passed",
+              "failed",
+              "flaky",
+              "outdated_flow",
+              "not_run"
+            ]
+          },
+          "class": {
+            "enum": [
+              "app_bug",
+              "test_bug",
+              "flaky",
+              "env",
+              "outdated_flow",
+              null
+            ]
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "variant": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "v1.4, optional: the condition this scenario ran under, when not the normal one: dark, large-text, reduced-motion (joined with +), release. Its id ends with @<variant>."
+          },
+          "baseline": {
+            "enum": [
+              "regression",
+              "pre-existing",
+              "fix_proven",
+              "fix_not_proven",
+              "unclear",
+              null
+            ],
+            "description": "--baseline: the same flow on the old code (base_sha). regression: fails now, passed there. pre-existing: failed there the same way. fix_proven: passes now, failed there. fix_not_proven: passed there too, so the flow does not show the bug. unclear: fails differently, only sometimes, or did not run. null: not compared."
+          },
+          "baseline_detail": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "sha": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "result": {
+                "enum": [
+                  "passed",
+                  "failed",
+                  "flaky",
+                  "not_run"
+                ]
+              },
+              "runs": {
+                "type": "integer"
+              },
+              "failed": {
+                "type": "integer"
+              },
+              "actual": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Failure message on the old code: it must be the check that shows the bug."
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          },
+          "expected": {
+            "type": "string"
+          },
+          "actual": {
+            "type": "string"
+          },
+          "flow": {
+            "type": "string",
+            "description": "Path of the flow file, relative to the run directory."
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "repro": {
+            "type": "string"
+          },
+          "preconditions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "State the scenario needs beyond the app map (e.g. 'local backend stopped')."
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "severity",
+          "class",
+          "title",
+          "evidence"
+        ],
+        "properties": {
+          "severity": {
+            "enum": [
+              "blocker",
+              "major",
+              "minor"
+            ]
+          },
+          "class": {
+            "enum": [
+              "app_bug",
+              "build",
+              "env"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "android",
+                "ios"
+              ]
+            }
+          },
+          "scenario_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "suspected_cause": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "location": {
+                "type": "string"
+              },
+              "hypothesis": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "open_questions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "not_tested": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "what",
+          "why"
+        ],
+        "properties": {
+          "what": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "auth_coverage": {
+      "type": "object",
+      "properties": {
+        "real": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "stubbed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "not_tested": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "outdated_flows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "flow",
+          "reason",
+          "updated"
+        ],
+        "properties": {
+          "flow": {
+            "type": "string",
+            "description": "Repo path of the existing flow."
+          },
+          "reason": {
+            "type": "string"
+          },
+          "updated": {
+            "type": "string",
+            "description": "Run-dir path of the proposed update (flows/updated/...)."
+          }
+        }
+      }
+    },
+    "promotable_flows": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "known_issue_proposals": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "setup_hints": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "prune_candidates": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "v1.2, optional: written by scripts/report.mjs build. Folders in .device-test/runs/ beyond config keepRuns when the report was built, oldest first (run start time: report.json started_at, else the earliest timings.json mark; then folder name). The script deletes nothing (steps/8-9-report.md, step 9)."
+    },
+    "timings": {
+      "type": "object",
+      "description": "v1.1: written by scripts/report.mjs build (phases with start/end/seconds, per-platform flow count, median tap, failed-check time, Android/iOS overlap, mode). Optional; full data in <run>/timings.json."
+    }
+  }
+}

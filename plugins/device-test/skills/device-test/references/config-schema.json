@@ -1,0 +1,283 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "device-test/config-schema.json",
+  "title": "device-test project config (.device-test/config.json)",
+  "type": "object",
+  "required": [
+    "appRoot",
+    "projectType"
+  ],
+  "properties": {
+    "appRoot": {
+      "type": "string",
+      "description": "App directory relative to the repo root."
+    },
+    "projectType": {
+      "enum": [
+        "expo-prebuild",
+        "expo-dev-client",
+        "expo-bare",
+        "react-native",
+        "native-android",
+        "native-ios",
+        "flutter",
+        "other"
+      ],
+      "description": "See references/project-types.md. Only Expo and React Native types are fully supported in v1."
+    },
+    "packageManager": {
+      "enum": [
+        "npm",
+        "yarn",
+        "pnpm",
+        "bun",
+        "none"
+      ]
+    },
+    "android": {
+      "$ref": "#/$defs/platform"
+    },
+    "ios": {
+      "$ref": "#/$defs/platform"
+    },
+    "metro": {
+      "type": "object",
+      "required": [
+        "start"
+      ],
+      "properties": {
+        "start": {
+          "type": "string"
+        },
+        "port": {
+          "type": "integer",
+          "default": 8081
+        }
+      },
+      "additionalProperties": false
+    },
+    "backend": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "none",
+            "local",
+            "staging",
+            "mock"
+          ]
+        },
+        "start": {
+          "type": "string",
+          "description": "local/mock: command that starts the backend (run from the worktree)."
+        },
+        "healthUrl": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "description": "staging: base URL. Never a production URL."
+        }
+      },
+      "additionalProperties": false
+    },
+    "auth": {
+      "type": "object",
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "methods": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email_password",
+              "otp",
+              "oauth_google",
+              "oauth_apple",
+              "captcha",
+              "biometrics",
+              "magic_link",
+              "other"
+            ]
+          }
+        },
+        "secrets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z_][A-Z0-9_]*$"
+          },
+          "description": "Env var NAMES, never values."
+        },
+        "shortcut": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "type": {
+              "enum": [
+                "deeplink",
+                "launchArg",
+                "backendTestMode",
+                "uiOnce"
+              ]
+            },
+            "value": {
+              "type": "string",
+              "description": "May reference secrets as ${NAME}."
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        "otp": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "type": {
+              "enum": [
+                "fixedCode",
+                "mailcatcher"
+              ],
+              "description": "mailcatcher is not supported."
+            },
+            "code": {
+              "type": "string",
+              "description": "Env var name holding the fixed test code."
+            },
+            "api": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "reset": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sharedAccounts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "forbiddenOnShared": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "avoid": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Maestro launchApp permission names, e.g. camera, location, notifications, photos, contacts."
+    },
+    "flowsDir": {
+      "type": "string",
+      "default": ".maestro"
+    },
+    "budgetMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 30
+    },
+    "maxScenariosPerPlatform": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 5
+    },
+    "keepRuns": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 20
+    },
+    "platforms": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "android",
+          "ios"
+        ]
+      },
+      "description": "Default platforms when --platform is not given (setup interview: 'Default platforms')."
+    },
+    "buildEnv": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Names (never values) of env vars the build needs to produce a working app, found by build-inputs.mjs scan and confirmed in setup."
+    },
+    "localFiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Git-ignored files the build needs (e.g. google-services.json), relative to the repo root. build-inputs.mjs copies them into the worktree for own/member PRs only."
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "platform": {
+      "type": "object",
+      "required": [
+        "appId",
+        "build"
+      ],
+      "properties": {
+        "appId": {
+          "type": "string"
+        },
+        "build": {
+          "type": "string",
+          "description": "Build (and install) command run in the worktree. ${DEVICE_NAME} is replaced by the AVD or simulator name, ${DEVICE_ID} by the adb serial or simulator UDID (expo run:android --device takes the AVD name)."
+        },
+        "releaseBuild": {
+          "type": "string",
+          "description": "Optional: release build (and install) command for --release, e.g. npx expo run:android --variant release --no-bundler --device ${DEVICE_NAME}. The JS is bundled into the app: no Metro, no LogBox, no dev-only login shortcut."
+        },
+        "artifact": {
+          "type": "string",
+          "description": "If build only produces a file (.apk/.app), its path; device-test installs it."
+        },
+        "avd": {
+          "type": "string",
+          "description": "Android: preferred AVD. Machine-specific; omit in a shared config."
+        },
+        "simulator": {
+          "type": "string",
+          "description": "iOS: preferred simulator name."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

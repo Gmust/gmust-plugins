@@ -4,7 +4,7 @@
     "name": "Gmust",
     "url": "https://github.com/Gmust"
   },
-  "description": "Plugins for agent-friendly repositories: setup, consensus code review, and a task-to-commit loop.",
+  "description": "Plugins for agent-friendly repositories: setup, consensus code review, a task-to-commit loop, and runtime checks of mobile changes on an emulator or simulator.",
   "version": "2.6.1",
   "plugins": [
     {
@@ -21,6 +21,11 @@
       "name": "task-loop",
       "source": "./plugins/task-loop",
       "description": "Task to ready-to-commit code: plan, acceptance tests first, implement, run it with the project's verify skill, then clean-context review rounds (dual-review; /code-review on deep) at a depth you pick, deep on paths the repo marks as risky; a follow-up round only for unverified changes; stats and a time budget; asks before any commit (or, with --push-branch, pushes one task-loop/<id> branch). Needs dual-review; Claude Code only."
+    },
+    {
+      "name": "device-test",
+      "source": "./plugins/device-test",
+      "description": "Runs a pull request's, a branch's or the working tree's mobile app on a local Android emulator or iOS simulator and checks the changed behaviour with Maestro flows: verdicts only from recorded runs with repro commands, expected results never taken from the code under test, failures classed, --baseline against the old code, a trust gate before a PR's code runs. Tests and never fixes. Expo and React Native end to end; Windows scripts untested. Claude Code only."
     }
   ]
 }

@@ -55,6 +55,19 @@ jobs:
       - uses: actions/checkout@v4
       - run: sh plugins/task-loop/tests/guard-git.test.sh
       - run: sh plugins/task-loop/tests/timing.test.sh
+  device-test:
+    name: device-test files and scripts / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh plugins/device-test/tests/skill-files.test.sh
+      # With stub tools, no device. On macOS it has run only on the development machine.
+      - if: matrix.os == 'ubuntu-latest'
+        run: bash plugins/device-test/tests/device-free.test.sh && bash plugins/device-test/tests/redaction.test.sh
   skill-arguments:
     name: no $N in SKILL.md
     runs-on: ubuntu-latest
