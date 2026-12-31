@@ -96,7 +96,7 @@ and 16 GB of RAM (an emulator ~2–5 GB, a simulator ~1.5 GB, Gradle and xcodebu
   devices the run started, the lock). The rules from before the run come from the untagged Android pipeline's
   `summary.json` `adb_reverse_before`: a `--tag` pipeline starts later and would count the main pipeline's
   `tcp:<metro port>` as pre-existing.
-- `report.mjs`: `mark` (agent phases), `summarize` (called by run-platform), `wait` (until both summaries exist),
+- `report.mjs`: `mark` (agent phases), `summarize` and `redact` (called by run-platform), `wait` (until both summaries exist),
   `build` (final redaction sweep of the whole run directory, `<run>/summary.json`, `<run>/timings.json`, report.md with
   the findings and verdict rendered from report.json, report.json `duration_seconds` + `timings`, or
   `report.draft.json`). `build` redacts the names from the pipelines' summaries, the config's `auth.secrets`

@@ -108,7 +108,7 @@ for (const a of nodes) {
   elements.push(el);
 }
 
-const secrets = (opt('--secrets') ?? '').split(',').filter(Boolean)
+const secrets = (opt('--secrets') ?? '').split(/[\s,]+/).filter(Boolean)
   .map((n) => [n, process.env[n]]).filter(([, v]) => v);
 // Case-insensitive like the run-directory sweeps; values shorter than 4 characters only exactly.
 const redact = (t) =>

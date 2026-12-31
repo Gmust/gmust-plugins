@@ -9,10 +9,10 @@ plugin from here.
 
 ## Checks
 ```sh
-sh plugins/device-test/tests/skill-files.test.sh && bash plugins/device-test/tests/device-free.test.sh
+sh plugins/device-test/tests/skill-files.test.sh && bash plugins/device-test/tests/device-free.test.sh && bash plugins/device-test/tests/redaction.test.sh
 ```
-`sh`, `bash`, `git` and Node 18 or newer; no device. `device-free.test.sh` leaves its work folder in the temp
-directory and prints the path. Behavior is judged by the evals in [evaluation.md](evaluation.md), which need an
+`sh`, `bash`, `git` and Node 18 or newer; no device. The two `bash` tests leave their work folders in the temp
+directory and print the path. Behavior is judged by the evals in [evaluation.md](evaluation.md), which need an
 Android emulator, an iOS simulator and the harness in the development repository.
 `claude plugin validate plugins/device-test` checks the manifest.
 

@@ -67,7 +67,7 @@ jobs:
       - run: sh plugins/device-test/tests/skill-files.test.sh
       # With stub tools, no device. On macOS it has run only on the development machine.
       - if: matrix.os == 'ubuntu-latest'
-        run: bash plugins/device-test/tests/device-free.test.sh
+        run: bash plugins/device-test/tests/device-free.test.sh && bash plugins/device-test/tests/redaction.test.sh
   skill-arguments:
     name: no $N in SKILL.md
     runs-on: ubuntu-latest

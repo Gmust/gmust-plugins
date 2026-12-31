@@ -86,7 +86,7 @@ while [ $# -gt 0 ]; do
     -e) val "$@"; [ -n "$2" ] || bad "-e needs NAME or NAME=VALUE"
         case "$2" in *=*) ENV_ARGS+=(-e "$2") ;; *) ENV_ARGS+=(-e "$2=$(printenv "$2")") ;; esac
         ENV_NAMES="$ENV_NAMES${ENV_NAMES:+,}${2%%=*}"; shift 2 ;;
-    --secrets) val "$@"; SECRETS="$2"; shift 2 ;;
+    --secrets) val "$@"; SECRETS=$(printf %s "$2" | tr -s '[:space:],' ','); shift 2 ;;
     --metro-port) num "$@"; METRO_PORT="$2"; shift 2 ;;
     --backend-port) num "$@"; BACKEND_PORT="$2"; shift 2 ;;
     --tag) val "$@"; TAG="$2"; shift 2 ;;
@@ -410,17 +410,13 @@ else
 fi
 
 # --- Redact secret values (Maestro writes -e values and typed text in clear text) ---
-# Only this platform's own files: the other platform may still be writing its own. Case-insensitive (ASCII letters),
-# so a case variant of a value (an upper-cased email in quoted PR text) is caught too; values shorter than 4
-# characters only exactly, so they cannot wipe ordinary words.
-REDACT_DIRS=("$LOGD" "$RUN/junit/$PLATFORM$SFX"*.xml "$RUN/artifacts/$PLATFORM$SFX"*)
-for n in ${SECRETS//,/ }; do
-  v=$(printenv "$n") || continue; [ -n "$v" ] || continue
-  grep -rliF -- "$v" "${REDACT_DIRS[@]}" 2>/dev/null | while IFS= read -r f; do
-    N=$n perl -pi -e '$v = $ENV{$ENV{N}}; length($v) < 4 ? s/\Q$v\E/[REDACTED:$ENV{N}]/g : s/\Q$v\E/[REDACTED:$ENV{N}]/gi' "$f"
-  done
-done
+# Only this platform's own files: the other platform may still be writing its own.
+NOT_SWEPT=0
+if [ -n "$SECRETS" ] && ! REDACTED=$(node "$SKILL/scripts/report.mjs" redact --secrets "$SECRETS" "$LOGD" "$RUN/junit/$PLATFORM$SFX"*.xml "$RUN/artifacts/$PLATFORM$SFX"*); then
+  NOT_SWEPT=1; state note "secrets were not redacted: $REDACTED"; log "secrets were not redacted: $REDACTED"
+fi
 state phase logs "$T_LOGS" "$(ts)"
-log "logs collected and redacted"
+log "logs collected"
 
-summarize
+summarize || exit 1
+exit $NOT_SWEPT   # 1: a secret may be left; `report.mjs build` refuses a report until its own sweep succeeds

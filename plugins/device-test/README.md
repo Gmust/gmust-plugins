@@ -230,7 +230,12 @@ One run per case shows that an agent can follow the instructions, not how often 
 the earlier passes and what the evals do not cover are in [evaluation.md](evaluation.md). The fixture app, the planted
 pull requests and the grader are in the skill's development repository, not in this one.
 
-`evaluated-files.sha256` holds the SHA-256 sums of the skill's 34 files, taken before that pass.
+**1.4.2 has not had a full pass.** It changes how secrets are removed from a run's files and one filter of the report
+draft. Only the login case ran on it, and passed; the other eight last ran on 1.4.1. The changed files are
+`scripts/report.mjs`, `scripts/run-platform.sh`, `scripts/run-platform.ps1`, `scripts/ui-snapshot.mjs`,
+`scripts/services.mjs`, `steps/7-judge.md` and `references/performance.md`.
+
+`evaluated-files.sha256` holds the SHA-256 sums of the skill's 34 files as they were in that login run.
 `tests/skill-files.test.sh` fails when a shipped file differs from them.
 
 Outside the fixture, version 1.4 ran once on a real Expo app with two uncommitted bug fixes
@@ -248,7 +253,7 @@ while the Play Store was updating WebView on the emulator, and passed on the ide
 - iOS types text through the Mac's keyboard layout. With a non-Latin input source the simulator dropped Latin letters
   of a password; `doctor.sh` reports `ios.host_keyboard` with a hint.
 - An AVD whose quick-boot snapshot was saved with "System UI isn't responding" on screen shows the dialog again on
-  every boot. Cold-booting the AVD with `-no-snapshot-load` before the run avoided it in the eval pass. While the
+  every boot. It also came up once shortly after a boot with `-no-snapshot-load`; `adb reboot` removed it. While the
   dialog is on screen, `run-platform.sh` logs it and runs every flow behind it.
 - On an AVD with a Play Store image, the store can update WebView during a run and fail the first attempt of a flow.
   `references/setup.md` creates the AVD from a `google_apis` image, which has no Play Store.
@@ -285,10 +290,11 @@ skills/device-test/SKILL.md        the rules, the inputs, the step table and the
 skills/device-test/steps/          seven step files, read one at a time
 skills/device-test/scripts/        preflight, boot, checkout, the per-platform pipeline, report, memory, services
 skills/device-test/references/     setup per OS, project types, Maestro and failure patterns, troubleshooting, JSON schemas
-evaluated-files.sha256             SHA-256 sums of the 34 skill files the 1.4.1 eval pass ran on
+evaluated-files.sha256             SHA-256 sums of the 34 skill files, as in the last eval run (1.4.2, login case)
 evaluation.md                      the eval cases, the last pass, what is not covered, open points
 tests/skill-files.test.sh          the shipped files are the evaluated ones; the scripts parse and answer --help
 tests/device-free.test.sh          the three fixes of 1.4.1, with stub tools
+tests/redaction.test.sh            the fixes of 1.4.2, with stub tools
 .claude-plugin/plugin.json         plugin manifest (gmust-plugins marketplace)
 ```
 

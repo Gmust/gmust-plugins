@@ -181,7 +181,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
       metroPort: opt('--metro-port') ?? '8081',
       backend: opt('--backend'),
       health: opt('--health'),
-      strip: (opt('--strip-secrets') ?? '').split(',').filter(Boolean),
+      strip: (opt('--strip-secrets') ?? '').split(/[\s,]+/).filter(Boolean),
       timeout: Number(opt('--timeout') ?? 120),
     });
   else await stop(run, { lock: opt('--lock'), keepDevice: rest.includes('--keep-device') });

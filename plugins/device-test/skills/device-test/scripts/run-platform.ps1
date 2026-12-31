@@ -36,7 +36,7 @@ while ($i -lt $args.Count) {
       if ($v -match '=') { $envArgs += @('-e', $v) } else { $envArgs += @('-e', "$v=$([Environment]::GetEnvironmentVariable($v))") }
       $envNames += ($v -split '=')[0]; $i += 2; continue
     }
-    '--secrets' { Need $a ($args[$i + 1]); $secrets = $args[$i + 1]; $i += 2; continue }
+    '--secrets' { Need $a ($args[$i + 1]); $secrets = $args[$i + 1] -replace '[\s,]+', ','; $i += 2; continue }
     '--metro-port' { NeedNum $a ($args[$i + 1]); $metroPort = $args[$i + 1]; $i += 2; continue }
     '--backend-port' { NeedNum $a ($args[$i + 1]); $backendPort = $args[$i + 1]; $i += 2; continue }
     '--tag' { Need $a ($args[$i + 1]); $tag = $args[$i + 1]; $i += 2; continue }
@@ -258,19 +258,16 @@ try {
   & $adb -s $device logcat -d -b events -T $devTime 2>$null | Select-String -SimpleMatch ' am_anr ' | ForEach-Object { $_.Line } | Set-Content (Join-Path $logd "anr$sfx.log")
   State log anr (Join-Path $logd "anr$sfx.log") "am_anr events since $devTime (ANR dialogs are hidden during the run)"
   # Redact this platform's own files only (the other platform may still be writing its own).
-  $targets = @(Get-ChildItem -Recurse -File -Path $logd) + @(Get-ChildItem -File -Path (Join-Path $run 'junit') -Filter "$platform$sfx*.xml") +
-    @(Get-ChildItem -Directory -Path (Join-Path $run 'artifacts') -Filter "$platform$sfx*" | Get-ChildItem -Recurse -File)
-  # Case-insensitive, as in run-platform.sh; values shorter than 4 characters only exactly.
-  foreach ($n in ($secrets -split ',' | Where-Object { $_ })) {
-    $v = [Environment]::GetEnvironmentVariable($n); if (-not $v) { continue }
-    $re = [regex]::Escape($v); $ro = if ($v.Length -ge 4) { 'IgnoreCase, CultureInvariant' } else { 'None' }
-    foreach ($t in $targets) {
-      $c = [IO.File]::ReadAllText($t.FullName, [Text.Encoding]::GetEncoding(28591))
-      if ([regex]::IsMatch($c, $re, $ro)) { [IO.File]::WriteAllText($t.FullName, [regex]::Replace($c, $re, "[REDACTED:$n]", $ro), [Text.Encoding]::GetEncoding(28591)) }
-    }
+  $notSwept = $false
+  if ($secrets) {
+    $targets = @($logd) + @(Get-ChildItem -File -Path (Join-Path $run 'junit') -Filter "$platform$sfx*.xml" | ForEach-Object { $_.FullName }) +
+      @(Get-ChildItem -Directory -Path (Join-Path $run 'artifacts') -Filter "$platform$sfx*" | ForEach-Object { $_.FullName })
+    $red = & node "$skill/scripts/report.mjs" redact --secrets $secrets @targets
+    if ($LASTEXITCODE) { $notSwept = $true; State note "secrets were not redacted: $red"; Log "secrets were not redacted: $red" }
   }
   State phase logs $tLogs (Ts)
   Summarize
+  if ($notSwept) { exit 1 }
 } finally {
   Restore-Settings
 }

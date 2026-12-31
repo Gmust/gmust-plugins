@@ -67,9 +67,10 @@ No secret value may remain anywhere in the run directory. Maestro writes resolve
 in clear text into `commands.json` and `logs/maestro.log`. `run-platform.sh` redacts its output before writing
 summary.json, and `report.mjs build` sweeps the whole run directory for the pipelines' `--secrets`, the config's
 `auth.secrets` and its own `--secrets`. Both exit 1 with a JSON `error`, and run or write nothing, when one of those
-names has no value in the environment: load the env file and repeat. The sweeps replace each value case-insensitively
-with `[REDACTED:NAME]` (shorter than 4 characters: only exactly); a flow that still contained a value then no longer runs
-as written. What you ran by hand (exploration), redact right after, without printing values:
-`for N in <secret names>; do [ -n "$(printenv $N)" ] || continue; grep -rliF -- "$(printenv $N)" <dirs> | while IFS= read -r f; do N=$N perl -pi -e '$v = $ENV{$ENV{N}}; length($v) < 4 ? s/\Q$v\E/[REDACTED:$ENV{N}]/g : s/\Q$v\E/[REDACTED:$ENV{N}]/gi' "$f"; done; done`
+names has no value in the environment: load the env file and repeat. A file that cannot be swept is an error too: the
+others are swept, `error` names it, and there is no report until `build` can sweep it. The sweeps replace each value, also as JSON, XML
+and URLs write it, case-insensitively with `[REDACTED:NAME]` (shorter than 4 characters: only in its own letter case); a
+flow that still contained a value then no longer runs as written. What you ran by hand (exploration), redact right after:
+`node <skill>/scripts/report.mjs redact --secrets <names> <files or folders>` (prints counts, never a value).
 
 Next: `steps/8-9-report.md`.

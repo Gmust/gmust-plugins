@@ -81,5 +81,14 @@ else
   echo "skill-files: node not found, .mjs and .json checks skipped"
 fi
 
+# Parsed only: nothing here runs them. GitHub's Ubuntu and macOS runners have pwsh.
+if command -v pwsh >/dev/null 2>&1; then
+  for f in "$skill"/scripts/*.ps1; do
+    F="$f" pwsh -NoProfile -Command '$e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $env:F).Path, [ref]$null, [ref]$e); $e | ForEach-Object { $_.ToString() }; exit $e.Count' || bad "${f#"$skill"/} does not parse"
+  done
+else
+  echo "skill-files: pwsh not found, .ps1 files not parsed"
+fi
+
 [ "$fail" -eq 0 ] || exit 1
 echo "skill-files: OK ($n files)"

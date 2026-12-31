@@ -6,6 +6,7 @@
 //   wait <run> [--platforms android,ios] [--tag T] [--timeout SEC]
 //   build <run> [--secrets A,B]
 //   hash FLOW...                                (called by run-platform.sh)
+//   redact --secrets A,B <path>...              (called by run-platform.sh)
 //
 // Prints JSON on stdout; exit 1 on a real error ({"error":...}), 2 on bad usage.
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, realpathSync } from 'node:fs';
@@ -40,6 +41,11 @@ const HELP = {
   hash: `node report.mjs hash FLOW...
   Prints "<hash><TAB><flow>" per flow file: its content with every subflow and script it runs, without comments and
   blank lines, so "# device-test" lines do not count as a change.`,
+  redact: `node report.mjs redact --secrets A,B <path>...
+  Replaces the values of these env vars with [REDACTED:NAME] in the files and folders: as they are, and as JSON, XML and
+  URLs write them. Case-insensitive; a value shorter than 4 characters only in its own letter case. Prints counts, never
+  a value. Exit 1 with nothing changed when a name has no value in the environment, and exit 1 with their names when some
+  files could not be swept (the others were). build runs it on the whole run directory.`,
 };
 
 const out = (o) => console.log(JSON.stringify(o));
@@ -55,6 +61,7 @@ const writeJson = (p, o) => writeFileSync(p, JSON.stringify(o, null, 2) + '\n');
 const iso = (sec) => (sec == null ? null : new Date(sec * 1000).toISOString());
 const secs = (a, b) => (a == null || b == null ? null : Math.round((b - a) * 10) / 10);
 const toSec = (isoStr) => (isoStr ? Date.parse(isoStr) / 1000 : null);
+const secretList = (s) => (s ?? '').split(/[\s,]+/).filter(Boolean); // "A,B" or "A, B"
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);
   const m = s.length >> 1;
@@ -297,7 +304,7 @@ function summarize(run, platform, tag) {
     device_settings: Object.keys(settings).length ? settings : null,
     logs: { run: rel(join(logd, `run${sfx}.log`)), maestro: stdouts.map(rel), ...logs },
     maestro_env: envNames,
-    secrets: (meta.secrets || '').split(',').filter(Boolean),
+    secrets: secretList(meta.secrets),
     notes,
   };
   writeJson(join(logd, `summary${sfx}.json`), summary);
@@ -343,34 +350,54 @@ async function wait(run, platforms, tag, timeoutSec) {
 
 // ---------- build ----------
 
-function walk(p, acc = []) {
-  if (!existsSync(p)) return acc;
-  if (statSync(p).isFile()) acc.push(p);
-  else for (const c of readdirSync(p)) walk(join(p, c), acc);
-  return acc;
+// The pattern of a secret value, for text read as latin1 (one character per byte, so it matches the value's UTF-8 bytes).
+// Every character except ASCII letters and digits also matches the way JSON, XML and URLs write it: Maestro's
+// commands.json and junit files hold the typed value escaped. Case-insensitive for ASCII letters, so a case variant of a
+// value (an upper-cased email quoted from the PR) is caught too; a value shorter than 4 characters matches only in its
+// own letter case, so it cannot wipe ordinary words.
+const XML_NAME = { '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot', "'": 'apos' };
+const JSON_SHORT = { '\n': 'n', '\r': 'r', '\t': 't', '\b': 'b', '\f': 'f' };
+function secretPattern(value) {
+  const hex = (n, width) => n.toString(16).padStart(width, '0');
+  const anyCase = (s) => s.replace(/[a-z]/gi, (c) => `[${c.toLowerCase()}${c.toUpperCase()}]`);
+  const char = (c) => {
+    if (/[a-z0-9]/i.test(c)) return value.length >= 4 ? anyCase(c) : c;
+    const code = c.codePointAt(0);
+    const bytes = [...Buffer.from(c)].map((b) => hex(b, 2));
+    const forms = [
+      `\\\\*${bytes.map((b) => `\\x${b}`).join('')}`, // as it is, or after backslashes (JSON, JSON inside JSON)
+      c.split('').map((u) => `\\\\+u${anyCase(hex(u.charCodeAt(0), 4))}`).join(''), // \u0026
+      `&(?:#0*${code}|#[xX]0*${anyCase(hex(code, 1))}${XML_NAME[c] ? `|${XML_NAME[c]}` : ''});`,
+      bytes.map((b) => `%${anyCase(b)}`).join(''),
+    ];
+    if (JSON_SHORT[c]) forms.push(`\\\\+${JSON_SHORT[c]}`);
+    if (c === ' ') forms.push('\\+'); // form bodies
+    return `(?:${forms.join('|')})`;
+  };
+  return new RegExp([...value].map(char).join(''), 'g');
 }
-
-// Byte-level replacement, safe for binary files; a final sweep (run-platform.sh already redacted its own output).
-// Case-insensitive for ASCII letters, so a case variant of a value (an upper-cased email quoted from the PR) is caught
-// too; a value shorter than 4 characters matches only exactly, so it cannot wipe ordinary words.
+// Byte-level replacement, safe for binary files: run-platform.sh runs it on its own output, build on the run directory.
 function redactSweep(paths, names) {
   const secrets = names.map((n) => [n, process.env[n]]).filter(([, v]) => v);
-  // latin1 maps each byte to one character, so the pattern matches the value's UTF-8 bytes.
-  const byte = (b, fold) => {
-    const c = String.fromCharCode(b);
-    return fold && /[a-z]/i.test(c) ? `[${c.toLowerCase()}${c.toUpperCase()}]` : `\\x${b.toString(16).padStart(2, '0')}`;
-  };
-  const patterns = secrets.map(([n, v]) => [n, new RegExp([...Buffer.from(v)].map((b) => byte(b, v.length >= 4)).join(''), 'g')]);
+  const patterns = secrets.map(([n, v]) => [n, secretPattern(v)]);
   let checked = 0, redacted = 0;
-  for (const f of paths.flatMap((p) => walk(p))) {
-    checked++;
-    const text = readFileSync(f).toString('latin1');
-    const swept = patterns.reduce((t, [n, re]) => t.replace(re, `[REDACTED:${n}]`), text);
-    if (swept !== text) {
-      writeFileSync(f, Buffer.from(swept, 'latin1'));
+  const failed = [];
+  const sweep = (p) => {
+    if (!existsSync(p)) return;
+    try {
+      if (!statSync(p).isFile()) return readdirSync(p).forEach((c) => sweep(join(p, c)));
+      checked++;
+      const text = readFileSync(p).toString('latin1');
+      const swept = patterns.reduce((t, [n, re]) => t.replace(re, `[REDACTED:${n}]`), text);
+      if (swept === text) return;
+      writeFileSync(p, Buffer.from(swept, 'latin1'));
       redacted++;
+    } catch (e) {
+      failed.push(`${p} (${e.code ?? e.message})`);
     }
-  }
+  };
+  paths.forEach(sweep);
+  if (failed.length) fail(`secrets may be left in what could not be swept: ${failed.join(', ')}; everything else was swept`);
   return { secrets: secrets.map(([n]) => n), files_checked: checked, files_redacted: redacted };
 }
 
@@ -520,12 +547,15 @@ function build(run, opts) {
   // attempts in order (the untagged pipeline first, then tagged ones by start). flows/updated/ replacements of outdated
   // repo flows stay separate. --baseline runs (the old code) are kept apart as the scenario's baseline.
   const norm = (p) => p.replace(/\\/g, '/').replace(/^\.\//, '');
+  // Without a login, step 5 lists flows/smoke.yaml first in place of a session: the platform's smoke check, not a
+  // scenario. Every other flow is a scenario, whatever its name says.
+  const isSmoke = (s, f) => !s.session?.flow && norm(f.file) === 'flows/smoke.yaml';
   const rootOf = (f) => norm(f.meta?.['retry-of'] && !norm(f.file).startsWith('flows/updated/') ? relative(run, join(run, 'flows', f.meta['retry-of'])) : f.file);
   const rank = (s) => `${s.platform}\t${s.tag ? `1\t${s.phases?.[0]?.start ?? ''}\t${s.tag}` : '0'}`;
   const groups = new Map();
   const ordered = [...summaries].sort((a, b) => (rank(a) < rank(b) ? -1 : rank(a) > rank(b) ? 1 : 0));
   for (const s of ordered)
-    for (const f of s.flows.filter((x) => !/smoke/i.test(x.name))) {
+    for (const f of s.flows.filter((x) => !isSmoke(s, x))) {
       const k = [s.platform, s.variant ?? '', rootOf(f)].join('\t');
       if (!groups.has(k)) groups.set(k, { head: [], base: [] });
       groups.get(k)[s.baseline ? 'base' : 'head'].push({ s, f });
@@ -666,7 +696,7 @@ function build(run, opts) {
         device: { id: s.device.id, name: s.device.name ?? s.device.id },
         build_mode: s.build ? 'full' : 'none',
         build_seconds: s.build?.seconds ?? null,
-        smoke: SMOKE[s.session?.smoke] ?? SMOKE[s.flows.find((f) => /smoke/i.test(f.name))?.status] ?? 'not_run',
+        smoke: SMOKE[s.session?.smoke] ?? SMOKE[s.flows.find((f) => isSmoke(s, f))?.status] ?? 'not_run',
       })),
       scenarios,
       ...(observations.length ? { observations } : {}),
@@ -735,6 +765,15 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     for (const f of rest) console.log(`${flowHash(f)}\t${f}`);
     process.exit(0);
   }
+  if (cmd === 'redact') {
+    const [flag, list, ...paths] = rest;
+    if (flag !== '--secrets' || !list || list.startsWith('--') || !paths.length) fail('redact needs --secrets A,B and then files or folders', 2);
+    const names = secretList(list);
+    const missing = names.filter((n) => !process.env[n]);
+    if (missing.length) fail(`no value in the environment for secret(s) ${missing.join(', ')}: source the env file (nothing was redacted)`);
+    out(redactSweep(paths, names));
+    process.exit(0);
+  }
   const runArg = rest.shift();
   if (!runArg) fail('missing <run> directory', 2);
   // A value flag with no value, or one that starts with --, is a usage error (exit 2) before anything is read or
@@ -757,6 +796,6 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
       const started = ['android', 'ios'].filter((p) => existsSync(join(run, 'logs', p)));
       await wait(run, opt('--platforms')?.split(',').filter(Boolean) ?? (started.length ? started : ['android', 'ios']), opt('--tag'), Number(opt('--timeout') ?? 1200));
     }
-    else build(run, { secrets: opt('--secrets')?.split(',').filter(Boolean) });
+    else build(run, { secrets: secretList(opt('--secrets')) });
   }
 }
