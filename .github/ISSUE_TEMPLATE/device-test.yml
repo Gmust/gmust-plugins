@@ -1,0 +1,62 @@
+name: device-test
+description: A bug or idea for device-test (/device-test runs a mobile change on an emulator or simulator)
+title: "[device-test] "
+labels: ["plugin: device-test"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Bug
+        - Idea or change
+        - Report of a run on Windows or Linux
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      description: From `claude plugin list`.
+      placeholder: "1.4.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agent
+      options:
+        - Claude Code
+    validations:
+      required: true
+  - type: input
+    id: agent-version
+    attributes:
+      label: Agent version and OS
+      placeholder: "claude 2.1.x on macOS 15"
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Device platform
+      multiple: true
+      options:
+        - Android emulator
+        - iOS simulator
+  - type: input
+    id: project
+    attributes:
+      label: Project type
+      description: "`projectType` from .device-test/config.json, or the stack."
+      placeholder: "expo-prebuild, SDK 54"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: The command you ran, the step it was in, the output of scripts/doctor.sh (or doctor.ps1), and the relevant parts of .device-test/runs/<run-id>/ (report.md, logs/<platform>/run.log). The scripts redact the secrets named in your config; check for anything else before you paste.
+      render: text

@@ -3,7 +3,7 @@
 ## Mission and scope
 
 This repository, `Gmust/gmust-plugins`, is the `gmust-plugins` marketplace and
-publishes three plugins. `setup-agentic-workflow`: seven skills
+publishes four plugins. `setup-agentic-workflow`: seven skills
 (`setup-agentic-workflow` orchestrator, `agent-entrypoints`, `quality-gate`,
 `handoff`, `guardrails`, and the user-run `recurring-bugs` and `prune-rules`), shared templates
 and helpers, and hooks that keep a living
@@ -14,7 +14,10 @@ and never installs, run by the user or by task-loop; see
 [its AGENTS.md](plugins/dual-review/AGENTS.md). `task-loop`: a task-to-commit
 loop (orchestrator skill, review-session agent, commit-guard hook) that runs
 dual-review in clean-context rounds and never commits without the user; see
-[its AGENTS.md](plugins/task-loop/AGENTS.md). None of them implements product
+[its AGENTS.md](plugins/task-loop/AGENTS.md). `device-test`: a runtime check of
+a mobile change on an emulator or simulator (rules in a short `SKILL.md`, step
+files, scripts) that tests and never fixes; see
+[its AGENTS.md](plugins/device-test/AGENTS.md). None of them implements product
 features, and none does work in this repository.
 
 Out of scope: adding unrelated plugins, changing anyone's installed copies, and
@@ -34,6 +37,8 @@ The plugin exists in four places, and only one of them is editable here:
 `dual-review` and `task-loop` are not part of these copies. Their sources are
 `plugins/dual-review/` and `plugins/task-loop/`; each installs as a plugin or by
 its `install.sh` / `install.ps1` from a zip of its folder; Codex has no equivalent.
+`device-test` is not part of them either: its source is `plugins/device-test/`,
+installed as a plugin or by copying `skills/device-test`.
 
 Editing an installed copy changes nothing here and is silently lost on the next
 install. Always edit the source, then rebuild the account ZIP from it:
@@ -55,7 +60,8 @@ Never write to a path outside this repository as part of a change here.
    how to install and update. Each plugin's own README holds its details
    ([setup](plugins/setup-agentic-workflow/README.md),
    [dual-review](plugins/dual-review/README.md),
-   [task-loop](plugins/task-loop/README.md)); keep the root to what spans
+   [task-loop](plugins/task-loop/README.md),
+   [device-test](plugins/device-test/README.md)); keep the root to what spans
    plugins, so it doesn't drift from them.
 
 ## Code and document map
@@ -68,6 +74,7 @@ Never write to a path outside this repository as part of a change here.
 | Instruction pruning | `.../skills/prune-rules/SKILL.md` | Proposes lines to remove or take out on trial; edits only what the user picks; logs trial removals in the target's `docs/agent-rules-on-trial.md` | behavioral scenarios, run by hand |
 | Review plugin | [plugins/dual-review](plugins/dual-review/AGENTS.md) | Coordinator and read-only reviewer: consensus rounds, risk-based depth, optional fix and verify | its `evaluation.md`, run by hand |
 | Task-loop plugin | [plugins/task-loop](plugins/task-loop/AGENTS.md) | Plan, implement, run it, depth-based review rounds, ask before commit; commit guard; time table, budget and stats | `tests/guard-git.test.sh`, `tests/timing.test.sh`; its `evaluation.md`, run by hand |
+| Device-test plugin | [plugins/device-test](plugins/device-test/AGENTS.md) | Runtime check of a mobile change on an emulator or simulator: trust gate, own worktree, Maestro flows, failure classes, report | `tests/skill-files.test.sh` (the shipped files are the evaluated ones), `tests/device-free.test.sh`; its `evaluation.md`, run by agents on devices |
 | Review bench | [bench/](bench/README.md) | Cases of bugs this repository shipped (commit that introduced each, commit that fixed it); scratch repositories without the fixes (except undo cases, where the fix is in the history and the change brings its bug back); runs a review headless and scores the report | `bench/bench.sh check` (structure, and that no fix leaks into a scratch repository outside undo cases) |
 | Hooks | `.../hooks/hooks.json` (read by Claude Code and Codex), `.../hooks/*.sh` | Re-inject handoff on SessionStart; remind every N mutating calls; block Stop once per turn while files changed this session are newer than the handoff, or it fails lint | `hooks/test.sh` |
 | Templates | `.../shared/templates.md` | Skeletons the skills fill in, incl. `HANDOFF.yaml` and the living-handoff rule | none automated |
@@ -80,8 +87,8 @@ Never write to a path outside this repository as part of a change here.
 | CI | `.github/workflows/tests.yml` | The gate on three platforms; the bench check with full history | itself |
 | Issue forms | `.github/ISSUE_TEMPLATE/*.yml` | One form per plugin; each labels its issues `plugin: <name>` (the labels exist on GitHub) | none automated |
 
-Three plugins are declared in `marketplace.json`. `dual-review` and `task-loop`
-each have their own `AGENTS.md` with what differs; this file covers the repository and the setup
+Four plugins are declared in `marketplace.json`. `dual-review`, `task-loop` and
+`device-test` each have their own `AGENTS.md` with what differs; this file covers the repository and the setup
 plugin, so a per-plugin file for setup would only restate it.
 
 ## Working rules
@@ -141,16 +148,19 @@ plugin, so a per-plugin file for setup would only restate it.
 ## Checks
 
 ```sh
-python3 -B -m unittest discover -s plugins/setup-agentic-workflow/shared/tests -v && sh plugins/setup-agentic-workflow/hooks/test.sh && sh plugins/task-loop/tests/guard-git.test.sh && sh plugins/task-loop/tests/timing.test.sh && sh tests/skill-arguments.test.sh && python3 -B tests/skill-injections.test.py && sh bench/bench.sh check
+python3 -B -m unittest discover -s plugins/setup-agentic-workflow/shared/tests -v && sh plugins/setup-agentic-workflow/hooks/test.sh && sh plugins/task-loop/tests/guard-git.test.sh && sh plugins/task-loop/tests/timing.test.sh && sh plugins/device-test/tests/skill-files.test.sh && bash plugins/device-test/tests/device-free.test.sh && sh tests/skill-arguments.test.sh && python3 -B tests/skill-injections.test.py && sh bench/bench.sh check
 ```
 
-Standard library only; no installation step. CI runs this on Ubuntu, macOS and
+Standard library only; no installation step. device-test's two tests also need
+`bash` and Node 18 or newer. CI runs the Python part on Ubuntu, macOS and
 Windows against Python 3.10 and 3.13, plus a `compileall` pass.
 
 Not covered by any automated check: whether the skill actually activates from a
 natural request, whether Codex loads it, and every scenario in
-`shared/evaluation.md`, `plugins/dual-review/evaluation.md` and
-`plugins/task-loop/evaluation.md`. Those are
+`shared/evaluation.md`, `plugins/dual-review/evaluation.md`,
+`plugins/task-loop/evaluation.md` and `plugins/device-test/evaluation.md`. The
+device-test cases need an emulator, a simulator and its eval harness; see that
+file. The others are
 exercised by hand in disposable repositories — headless `claude -p` with only
 these plugins via `--plugin-dir` and `--setting-sources project,local`, and
 `codex exec --trust --sandbox workspace-write` with a throwaway

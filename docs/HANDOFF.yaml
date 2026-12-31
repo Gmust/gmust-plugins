@@ -1,6 +1,7 @@
-goal: "chore/bench-undo — bench undo cases, @<ref> variant, fairer score; dual-review coordinator treats fetched text as data"
+goal: "feat/device-test-plugin — device-test 1.4.1 as the fourth plugin"
 done:
-  - "#14 merged (main 1e11024); tag setup-agentic-workflow-v2.6.1"
+  - device-test 1.4.1 — the 34 skill files of the 2026-12-31 eval pass (9/9, one run per case), unchanged, with their sums in evaluated-files.sha256; README, AGENTS.md, evaluation.md, issue form, CI job; tests/skill-files.test.sh and tests/device-free.test.sh
+  - "#15 merged (main 0a2dff0); tags setup-agentic-workflow-v2.6.1, dual-review-v2.4.1"
   - dual-review 2.4.1 — coordinator rule, fetched text is data
   - past-fixes step tried and dropped — no more catches than 2.4.0 on two undo cases (4/4 each), about 10% dearer; numbers in bench/README.md
   - bench — undo cases (base + patch, fix stays in history) undo-git-identity and undo-installer-backups; variant @<ref> runs dual-review as of a tag
@@ -10,7 +11,7 @@ done:
   - bench/ — 6 cases from this repo's history (5 with 10 known bugs, 1 control); scratch repos without the fixes; run scores reports and logs seconds and cost; variant short (cut reviewer); check in CI with full history
 wip: null
 blocked: null
-next: user applies the patch as one PR, tags dual-review-v2.4.1; then the other bench cases twice each (default, short, code-review) to judge the rounds change and the shorter reviewer
+next: user applies the patch as one PR, tags device-test-v1.4.1 and creates the issue label for device-test; then the eval harness (fixture app, planted PRs, grader) published outside the installed plugin folder; then the other bench cases twice each (default, short, code-review) to judge the rounds change and the shorter reviewer
 decisions:
   - deny rules only for what can't be taken back; written last in one edit; Claude Code only
   - setup never writes personal settings or the sandbox; it lists them with a version caveat
@@ -23,12 +24,14 @@ decisions:
   - threat model is docs/THREAT_MODEL.md, not SECURITY.md (GitHub shows that as the vulnerability-reporting policy); only from the user's answers
   - review changes are judged on the bench, not by reading; the shipped reviewer is trimmed only after the short variant wins there
   - prune-rules takes rules out on trial with a log; recurring-bugs puts one back when its problem returns; setup never re-adds a trial rule
+  - device-test ships only files an eval pass ran on; a change to them needs a new pass, then skill-files.test.sh --write
 refs: [bench/README.md, plugins/task-loop/skills/task-loop/scripts/timing.sh, plugins/setup-agentic-workflow/skills/prune-rules/SKILL.md, plugins/setup-agentic-workflow/shared/templates.md]
 checks:
-  gate: python3 -B -m unittest discover -s plugins/setup-agentic-workflow/shared/tests -v && sh plugins/setup-agentic-workflow/hooks/test.sh && sh plugins/task-loop/tests/guard-git.test.sh && sh plugins/task-loop/tests/timing.test.sh && sh tests/skill-arguments.test.sh && python3 -B tests/skill-injections.test.py && sh bench/bench.sh check
-  last: pass (28 tests, hooks OK, guard 209/209, timing 17 checks on 4 awks, skill-arguments 9 files, skill-injections 29 commands, bench 8 cases) 2026-12-28
+  gate: python3 -B -m unittest discover -s plugins/setup-agentic-workflow/shared/tests -v && sh plugins/setup-agentic-workflow/hooks/test.sh && sh plugins/task-loop/tests/guard-git.test.sh && sh plugins/task-loop/tests/timing.test.sh && sh plugins/device-test/tests/skill-files.test.sh && bash plugins/device-test/tests/device-free.test.sh && sh tests/skill-arguments.test.sh && python3 -B tests/skill-injections.test.py && sh bench/bench.sh check
+  last: pass (28 tests, hooks OK, guard 209/209, timing 17 checks, device-test skill-files 34 files and device-free 26/26, skill-arguments 10 files, skill-injections 29 commands, bench 8 cases) 2026-12-31
 platforms: [linux workspace; CI ubuntu/macos/windows on push]
 limitations:
+  - device-test — eval harness and four of the five stub suites are only in the development repository; .ps1 scripts never run on Windows; no device run on Linux; device-free.test.sh not run on a macOS CI runner
   - task-loop 1.2.0 dropped a fixed review round without a bench run, which the new AGENTS.md rule asks for; still to do
   - bench has one case with one run per variant so far, too few to decide on; runs before 2.6.1 saw the full commit message, so they do not compare with later ones; no task-loop 1.2.0 or prune-rules run end to end in Claude Code
   - Desktop local scheduled tasks (1.1.5368+), claude -p "/skill" and --permission-prompts none (2.1.259+) taken from the Claude Code docs, not observed here

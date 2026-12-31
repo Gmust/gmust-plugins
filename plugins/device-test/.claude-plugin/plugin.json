@@ -1,0 +1,15 @@
+{
+  "name": "device-test",
+  "displayName": "Device Test",
+  "version": "1.4.1",
+  "description": "/device-test: runs a pull request's, a branch's or the working tree's mobile app on a local Android emulator or iOS simulator and checks the changed behaviour with Maestro flows. A verdict comes only from a recorded run with a repro command; expected results come from your instruction, the task, the PR or the docs, never from the code under test; every failure is classed (app bug, flaky, flow mistake, environment, outdated flow), and --baseline tells a regression from an older bug and shows whether a fix is proven. A trust gate asks before a PR's code runs here; it tests and never fixes. Expo and React Native end to end, other stacks through build commands. Windows scripts are untested. Claude Code only.",
+  "author": {
+    "name": "Gmust",
+    "url": "https://github.com/Gmust"
+  },
+  "license": "MIT",
+  "keywords": ["mobile", "react-native", "expo", "maestro", "testing", "emulator", "pull-request", "claude-code"],
+  "network": { "hosts": ["api.github.com", "github.com"] },
+  "repository": "https://github.com/Gmust/gmust-plugins",
+  "homepage": "https://github.com/Gmust/gmust-plugins/tree/main/plugins/device-test#readme"
+}

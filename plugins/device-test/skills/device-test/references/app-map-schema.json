@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "device-test/app-map-schema.json",
+  "title": "device-test app map (.device-test/app-map.json)",
+  "type": "object",
+  "required": ["version", "areas"],
+  "properties": {
+    "version": { "const": 1 },
+    "router": { "enum": ["expo-router", "react-navigation", "android-native", "ios-native", "flutter", "other"] },
+    "deepLinkScheme": { "type": ["string", "null"] },
+    "areas": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "paths"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+          "name": { "type": "string" },
+          "paths": { "type": "array", "items": { "type": "string" }, "description": "Globs, relative to the repo root." },
+          "routes": { "type": "array", "items": { "type": "string" } },
+          "reach": {
+            "type": "object",
+            "properties": {
+              "deepLink": { "type": ["string", "null"] },
+              "steps": { "type": "array", "items": { "type": "string" } }
+            },
+            "additionalProperties": false
+          },
+          "preconditions": { "type": "array", "items": { "type": "string" } },
+          "flows": { "type": "array", "items": { "type": "string" } },
+          "sharedDeps": { "type": "array", "items": { "type": "string" }, "description": "Shared files/globs this area depends on." }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
